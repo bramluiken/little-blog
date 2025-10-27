@@ -31,10 +31,14 @@ try {
     $guest = $guestModel->getByEmail($email);
 
     if ($guest) {
+        // Generate fresh token for returning guest
+        $token = $guestModel->refreshToken($guest['id']);
+
         echo json_encode([
             'exists' => true,
             'name' => $guest['name'],
-            'email' => $guest['email']
+            'email' => $guest['email'],
+            'token' => $token
         ]);
     } else {
         echo json_encode([

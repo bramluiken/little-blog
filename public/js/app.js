@@ -280,6 +280,20 @@ const LittleBlog = {
                     }
                 });
 
+                // Use debounced input validation for better UX
+                let emailCheckTimeout;
+                emailField.addEventListener('input', function() {
+                    clearTimeout(emailCheckTimeout);
+                    const email = this.value.trim();
+
+                    if (email && email.includes('@') && email.includes('.')) {
+                        emailCheckTimeout = setTimeout(() => {
+                            LittleBlog.handleReplyEmailCheck({ target: this });
+                        }, 500); // Wait 500ms after user stops typing
+                    }
+                });
+
+                // Also check on blur as fallback
                 emailField.addEventListener('blur', LittleBlog.handleReplyEmailCheck.bind(LittleBlog));
             }
 
@@ -322,7 +336,11 @@ const LittleBlog = {
             const guestNameInput = document.getElementById('guest-name');
 
             if (data.exists) {
-                // Existing guest - ready to submit
+                // Existing guest - store token and ready to submit
+                if (data.token) {
+                    this.setGuestToken(data.token);
+                }
+
                 if (nameField) nameField.style.display = 'none';
                 if (guestNameInput) guestNameInput.value = data.name;
 
@@ -477,11 +495,41 @@ const LittleBlog = {
     },
 
     /**
-     * Get guest token from URL
+     * Get guest token from localStorage or URL
      */
     getGuestToken() {
+        // First check localStorage
+        const storedToken = localStorage.getItem('guest_token');
+        if (storedToken) {
+            return storedToken;
+        }
+
+        // Fallback to URL parameter
         const params = new URLSearchParams(window.location.search);
-        return params.get('guest_token') || '';
+        const urlToken = params.get('guest_token');
+        if (urlToken) {
+            // Store it for future use
+            this.setGuestToken(urlToken);
+            return urlToken;
+        }
+
+        return '';
+    },
+
+    /**
+     * Store guest token in localStorage
+     */
+    setGuestToken(token) {
+        if (token) {
+            localStorage.setItem('guest_token', token);
+        }
+    },
+
+    /**
+     * Clear guest token from localStorage
+     */
+    clearGuestToken() {
+        localStorage.removeItem('guest_token');
     }
 };
 
