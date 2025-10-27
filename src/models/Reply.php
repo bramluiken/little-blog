@@ -22,8 +22,8 @@ class Reply {
 
         $this->db->execute(
             "INSERT INTO replies (blurt_id, guest_id, content, parent_reply_id)
-             VALUES ($1, $2, $3, $4)",
-            [$blurtId, $guestId, $content, $parentReplyId]
+             VALUES (:blurt_id, :guest_id, :content, :parent_reply_id)",
+            [':blurt_id' => $blurtId, ':guest_id' => $guestId, ':content' => $content, ':parent_reply_id' => $parentReplyId]
         );
 
         return $this->db->lastInsertId();
@@ -39,10 +39,10 @@ class Reply {
             "SELECT r.*, g.name as guest_name, g.email as guest_email
              FROM replies r
              JOIN guests g ON r.guest_id = g.id
-             WHERE r.blurt_id = $1
+             WHERE r.blurt_id = :blurt_id
              ORDER BY r.created_at ASC
-             LIMIT $2 OFFSET $3",
-            [$blurtId, $perPage, $offset]
+             LIMIT :per_page OFFSET :offset",
+            [':blurt_id' => $blurtId, ':per_page' => $perPage, ':offset' => $offset]
         );
 
         return $this->buildReplyTree($replies);
@@ -83,8 +83,8 @@ class Reply {
             "SELECT r.*, g.name as guest_name, g.email as guest_email
              FROM replies r
              JOIN guests g ON r.guest_id = g.id
-             WHERE r.id = $1",
-            [$id]
+             WHERE r.id = :id",
+            [':id' => $id]
         );
     }
 
@@ -97,8 +97,8 @@ class Reply {
         }
 
         return $this->db->execute(
-            "UPDATE replies SET content = $1 WHERE id = $2",
-            [$content, $id]
+            "UPDATE replies SET content = :content WHERE id = :id",
+            [':content' => $content, ':id' => $id]
         );
     }
 
@@ -107,8 +107,8 @@ class Reply {
      */
     public function delete($id) {
         return $this->db->execute(
-            "DELETE FROM replies WHERE id = $1",
-            [$id]
+            "DELETE FROM replies WHERE id = :id",
+            [':id' => $id]
         );
     }
 
@@ -117,8 +117,8 @@ class Reply {
      */
     public function isOwner($replyId, $guestId) {
         $reply = $this->db->queryOne(
-            "SELECT guest_id FROM replies WHERE id = $1",
-            [$replyId]
+            "SELECT guest_id FROM replies WHERE id = :reply_id",
+            [':reply_id' => $replyId]
         );
 
         return $reply && $reply['guest_id'] == $guestId;
@@ -129,8 +129,8 @@ class Reply {
      */
     public function countByBlurtId($blurtId) {
         $result = $this->db->queryOne(
-            "SELECT COUNT(*) as count FROM replies WHERE blurt_id = $1",
-            [$blurtId]
+            "SELECT COUNT(*) as count FROM replies WHERE blurt_id = :blurt_id",
+            [':blurt_id' => $blurtId]
         );
         return $result['count'];
     }
@@ -145,8 +145,8 @@ class Reply {
              JOIN guests g ON r.guest_id = g.id
              JOIN blurts b ON r.blurt_id = b.id
              ORDER BY r.created_at DESC
-             LIMIT $1",
-            [$limit]
+             LIMIT :limit",
+            [':limit' => $limit]
         );
     }
 
@@ -160,10 +160,10 @@ class Reply {
             "SELECT r.*, b.content as blurt_content
              FROM replies r
              JOIN blurts b ON r.blurt_id = b.id
-             WHERE r.guest_id = $1
+             WHERE r.guest_id = :guest_id
              ORDER BY r.created_at DESC
-             LIMIT $2 OFFSET $3",
-            [$guestId, $perPage, $offset]
+             LIMIT :per_page OFFSET :offset",
+            [':guest_id' => $guestId, ':per_page' => $perPage, ':offset' => $offset]
         );
     }
 }

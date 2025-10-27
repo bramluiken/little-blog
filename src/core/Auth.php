@@ -38,8 +38,8 @@ class Auth {
      */
     public function login($username, $password) {
         $user = $this->db->queryOne(
-            "SELECT * FROM users WHERE username = $1",
-            [$username]
+            "SELECT * FROM users WHERE username = :username",
+            [':username' => $username]
         );
 
         if (!$user) {
@@ -102,8 +102,8 @@ class Auth {
 
         $userId = $this->getUserId();
         return $this->db->queryOne(
-            "SELECT id, username, email, created_at FROM users WHERE id = $1",
-            [$userId]
+            "SELECT id, username, email, created_at FROM users WHERE id = :id",
+            [':id' => $userId]
         );
     }
 
@@ -137,8 +137,8 @@ class Auth {
         $passwordHash = password_hash($newPassword, PASSWORD_BCRYPT);
 
         return $this->db->execute(
-            "UPDATE users SET password_hash = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2",
-            [$passwordHash, $userId]
+            "UPDATE users SET password_hash = :hash, updated_at = CURRENT_TIMESTAMP WHERE id = :id",
+            [':hash' => $passwordHash, ':id' => $userId]
         );
     }
 
@@ -150,8 +150,8 @@ class Auth {
 
         try {
             $this->db->execute(
-                "INSERT INTO users (username, password_hash, email) VALUES ($1, $2, $3)",
-                [$username, $passwordHash, $email]
+                "INSERT INTO users (username, password_hash, email) VALUES (:username, :hash, :email)",
+                [':username' => $username, ':hash' => $passwordHash, ':email' => $email]
             );
             return $this->db->lastInsertId();
         } catch (PDOException $e) {
@@ -165,8 +165,8 @@ class Auth {
      */
     public function userExists($username) {
         $user = $this->db->queryOne(
-            "SELECT id FROM users WHERE username = $1",
-            [$username]
+            "SELECT id FROM users WHERE username = :username",
+            [':username' => $username]
         );
         return $user !== false;
     }

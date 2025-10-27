@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ssh root@bramluiken.org \"systemctl status postgresql || echo ''PostgreSQL service not found'' && which psql && php -v && nginx -v\")",
+      "Bash(ssh root@bramluiken.org \"ls -la /var/www/ && ls -la /etc/nginx/sites-available/ | head -15\")",
+      "Bash(ssh root@bramluiken.org \"sudo -u postgres psql -c \"\"CREATE DATABASE littleblog;\"\" && sudo -u postgres psql -c \"\"CREATE USER littleblog_user WITH PASSWORD ''LittleBlog2025!Secure'';\"\" && sudo -u postgres psql -c \"\"GRANT ALL PRIVILEGES ON DATABASE littleblog TO littleblog_user;\"\" && sudo -u postgres psql -c \"\"ALTER DATABASE littleblog OWNER TO littleblog_user;\"\"\")",
+      "Bash(ssh root@bramluiken.org:*)",
+      "Bash(rsync:*)",
+      "Bash(tar czf:*)",
+      "Bash(scp:*)",
+      "Bash(cat:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

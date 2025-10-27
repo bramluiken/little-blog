@@ -35,8 +35,8 @@ class Guest {
 
         $this->db->execute(
             "INSERT INTO guests (name, email, jwt_token_hash, verification_token)
-             VALUES ($1, $2, $3, $4)",
-            [$name, $email, $tokenHash, $verificationToken]
+             VALUES (:name, :email, :jwt_token_hash, :verification_token)",
+            [':name' => $name, ':email' => $email, ':jwt_token_hash' => $tokenHash, ':verification_token' => $verificationToken]
         );
 
         $guestId = $this->db->lastInsertId();
@@ -56,8 +56,8 @@ class Guest {
      */
     public function getByEmail($email) {
         return $this->db->queryOne(
-            "SELECT * FROM guests WHERE email = $1",
-            [$email]
+            "SELECT * FROM guests WHERE email = :email",
+            [':email' => $email]
         );
     }
 
@@ -66,8 +66,8 @@ class Guest {
      */
     public function getById($id) {
         return $this->db->queryOne(
-            "SELECT * FROM guests WHERE id = $1",
-            [$id]
+            "SELECT * FROM guests WHERE id = :id",
+            [':id' => $id]
         );
     }
 
@@ -85,8 +85,8 @@ class Guest {
 
         // Get guest from database
         $guest = $this->db->queryOne(
-            "SELECT * FROM guests WHERE jwt_token_hash = $1",
-            [$tokenHash]
+            "SELECT * FROM guests WHERE jwt_token_hash = :jwt_token_hash",
+            [':jwt_token_hash' => $tokenHash]
         );
 
         if (!$guest) {
@@ -104,8 +104,8 @@ class Guest {
      */
     public function updateLastActive($guestId) {
         $this->db->execute(
-            "UPDATE guests SET last_active_at = CURRENT_TIMESTAMP WHERE id = $1",
-            [$guestId]
+            "UPDATE guests SET last_active_at = CURRENT_TIMESTAMP WHERE id = :guest_id",
+            [':guest_id' => $guestId]
         );
     }
 
@@ -114,8 +114,8 @@ class Guest {
      */
     public function verifyEmail($verificationToken) {
         $guest = $this->db->queryOne(
-            "SELECT * FROM guests WHERE verification_token = $1",
-            [$verificationToken]
+            "SELECT * FROM guests WHERE verification_token = :verification_token",
+            [':verification_token' => $verificationToken]
         );
 
         if (!$guest) {
@@ -123,8 +123,8 @@ class Guest {
         }
 
         $this->db->execute(
-            "UPDATE guests SET email_verified = TRUE, verification_token = NULL WHERE id = $1",
-            [$guest['id']]
+            "UPDATE guests SET email_verified = TRUE, verification_token = NULL WHERE id = :id",
+            [':id' => $guest['id']]
         );
 
         return true;
@@ -152,8 +152,8 @@ class Guest {
 
         // Update token hash in database
         $this->db->execute(
-            "UPDATE guests SET jwt_token_hash = $1 WHERE id = $2",
-            [$tokenHash, $guestId]
+            "UPDATE guests SET jwt_token_hash = :jwt_token_hash WHERE id = :guest_id",
+            [':jwt_token_hash' => $tokenHash, ':guest_id' => $guestId]
         );
 
         return $token;
@@ -164,8 +164,8 @@ class Guest {
      */
     public function update($guestId, $name) {
         return $this->db->execute(
-            "UPDATE guests SET name = $1 WHERE id = $2",
-            [$name, $guestId]
+            "UPDATE guests SET name = :name WHERE id = :guest_id",
+            [':name' => $name, ':guest_id' => $guestId]
         );
     }
 
@@ -176,8 +176,8 @@ class Guest {
         $offset = ($page - 1) * $perPage;
 
         return $this->db->query(
-            "SELECT * FROM guests ORDER BY last_active_at DESC LIMIT $1 OFFSET $2",
-            [$perPage, $offset]
+            "SELECT * FROM guests ORDER BY last_active_at DESC LIMIT :per_page OFFSET :offset",
+            [':per_page' => $perPage, ':offset' => $offset]
         );
     }
 

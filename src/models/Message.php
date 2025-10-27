@@ -22,8 +22,8 @@ class Message {
 
         $this->db->execute(
             "INSERT INTO messages (guest_id, from_guest, subject, content, parent_message_id, email_message_id)
-             VALUES ($1, $2, $3, $4, $5, $6)",
-            [$guestId, $fromGuest, $subject, $content, $parentMessageId, $emailMessageId]
+             VALUES (:guest_id, :from_guest, :subject, :content, :parent_message_id, :email_message_id)",
+            [':guest_id' => $guestId, ':from_guest' => $fromGuest, ':subject' => $subject, ':content' => $content, ':parent_message_id' => $parentMessageId, ':email_message_id' => $emailMessageId]
         );
 
         return $this->db->lastInsertId();
@@ -39,10 +39,10 @@ class Message {
             "SELECT m.*, g.name as guest_name, g.email as guest_email
              FROM messages m
              JOIN guests g ON m.guest_id = g.id
-             WHERE m.guest_id = $1
+             WHERE m.guest_id = :guest_id
              ORDER BY m.created_at ASC
-             LIMIT $2 OFFSET $3",
-            [$guestId, $perPage, $offset]
+             LIMIT :per_page OFFSET :offset",
+            [':guest_id' => $guestId, ':per_page' => $perPage, ':offset' => $offset]
         );
     }
 
@@ -61,8 +61,8 @@ class Message {
              FROM messages m
              JOIN guests g ON m.guest_id = g.id
              ORDER BY m.guest_id, m.created_at DESC
-             LIMIT $1 OFFSET $2",
-            [$perPage, $offset]
+             LIMIT :per_page OFFSET :offset",
+            [':per_page' => $perPage, ':offset' => $offset]
         );
     }
 
@@ -74,8 +74,8 @@ class Message {
             "SELECT m.*, g.name as guest_name, g.email as guest_email
              FROM messages m
              JOIN guests g ON m.guest_id = g.id
-             WHERE m.id = $1",
-            [$id]
+             WHERE m.id = :id",
+            [':id' => $id]
         );
     }
 
@@ -87,8 +87,8 @@ class Message {
             "SELECT m.*, g.name as guest_name, g.email as guest_email
              FROM messages m
              JOIN guests g ON m.guest_id = g.id
-             WHERE m.email_message_id = $1",
-            [$emailMessageId]
+             WHERE m.email_message_id = :email_message_id",
+            [':email_message_id' => $emailMessageId]
         );
     }
 
@@ -97,8 +97,8 @@ class Message {
      */
     public function markAsRead($id) {
         return $this->db->execute(
-            "UPDATE messages SET read_at = CURRENT_TIMESTAMP WHERE id = $1 AND read_at IS NULL",
-            [$id]
+            "UPDATE messages SET read_at = CURRENT_TIMESTAMP WHERE id = :id AND read_at IS NULL",
+            [':id' => $id]
         );
     }
 
@@ -107,8 +107,8 @@ class Message {
      */
     public function markConversationAsRead($guestId) {
         return $this->db->execute(
-            "UPDATE messages SET read_at = CURRENT_TIMESTAMP WHERE guest_id = $1 AND from_guest = TRUE AND read_at IS NULL",
-            [$guestId]
+            "UPDATE messages SET read_at = CURRENT_TIMESTAMP WHERE guest_id = :guest_id AND from_guest = TRUE AND read_at IS NULL",
+            [':guest_id' => $guestId]
         );
     }
 
@@ -130,9 +130,9 @@ class Message {
             "SELECT m.*, g.name as guest_name, g.email as guest_email
              FROM messages m
              JOIN guests g ON m.guest_id = g.id
-             WHERE m.guest_id = $1 AND m.from_guest = FALSE AND m.read_at IS NULL
+             WHERE m.guest_id = :guest_id AND m.from_guest = FALSE AND m.read_at IS NULL
              ORDER BY m.created_at DESC",
-            [$guestId]
+            [':guest_id' => $guestId]
         );
     }
 
@@ -141,8 +141,8 @@ class Message {
      */
     public function delete($id) {
         return $this->db->execute(
-            "DELETE FROM messages WHERE id = $1",
-            [$id]
+            "DELETE FROM messages WHERE id = :id",
+            [':id' => $id]
         );
     }
 
@@ -157,10 +157,10 @@ class Message {
             "SELECT m.*, g.name as guest_name, g.email as guest_email
              FROM messages m
              JOIN guests g ON m.guest_id = g.id
-             WHERE m.content ILIKE $1 OR m.subject ILIKE $1
+             WHERE m.content ILIKE :search_pattern OR m.subject ILIKE :search_pattern
              ORDER BY m.created_at DESC
-             LIMIT $2 OFFSET $3",
-            [$searchPattern, $perPage, $offset]
+             LIMIT :per_page OFFSET :offset",
+            [':search_pattern' => $searchPattern, ':per_page' => $perPage, ':offset' => $offset]
         );
     }
 
@@ -180,7 +180,7 @@ class Message {
         // Get all messages in thread
         return $this->db->query(
             "WITH RECURSIVE thread AS (
-                SELECT * FROM messages WHERE id = $1
+                SELECT * FROM messages WHERE id = :root_id
                 UNION ALL
                 SELECT m.* FROM messages m
                 INNER JOIN thread t ON m.parent_message_id = t.id
@@ -189,7 +189,7 @@ class Message {
             FROM thread t
             JOIN guests g ON t.guest_id = g.id
             ORDER BY t.created_at ASC",
-            [$rootId]
+            [':root_id' => $rootId]
         );
     }
 

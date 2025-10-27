@@ -13,6 +13,11 @@ class Database {
      * Private constructor for singleton pattern
      */
     private function __construct() {
+        // Ensure environment is loaded first
+        if (!getenv('DB_HOST') && file_exists(__DIR__ . '/../config/load-env.php')) {
+            require_once __DIR__ . '/../config/load-env.php';
+        }
+
         $config = require __DIR__ . '/../config/database.php';
 
         $dsn = sprintf(

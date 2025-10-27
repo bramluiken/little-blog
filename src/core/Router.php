@@ -71,8 +71,8 @@ class Router {
         // Escape forward slashes
         $pattern = preg_replace('/\//', '\\/', $path);
 
-        // Convert {param} to named capture groups
-        $pattern = preg_replace('/\{([a-zA-Z0-9_]+)\}/', '(?P<$1>[^/]+)', $pattern);
+        // Convert {param} to named capture groups (also escape the / in the character class)
+        $pattern = preg_replace('/\{([a-zA-Z0-9_]+)\}/', '(?P<$1>[^\\/]+)', $pattern);
 
         return '/^' . $pattern . '$/';
     }

@@ -23,8 +23,8 @@ class Blurt {
              FROM blurts b
              JOIN users u ON b.user_id = u.id
              ORDER BY b.created_at DESC
-             LIMIT $1 OFFSET $2",
-            [$perPage, $offset]
+             LIMIT :limit OFFSET :offset",
+            [':limit' => $perPage, ':offset' => $offset]
         );
 
         return $blurts;
@@ -46,8 +46,8 @@ class Blurt {
             "SELECT b.*, u.username
              FROM blurts b
              JOIN users u ON b.user_id = u.id
-             WHERE b.id = $1",
-            [$id]
+             WHERE b.id = :id",
+            [':id' => $id]
         );
     }
 
@@ -60,8 +60,8 @@ class Blurt {
         }
 
         $this->db->execute(
-            "INSERT INTO blurts (user_id, content) VALUES ($1, $2)",
-            [$userId, $content]
+            "INSERT INTO blurts (user_id, content) VALUES (:user_id, :content)",
+            [':user_id' => $userId, ':content' => $content]
         );
 
         return $this->db->lastInsertId();
@@ -76,8 +76,8 @@ class Blurt {
         }
 
         return $this->db->execute(
-            "UPDATE blurts SET content = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2",
-            [$content, $id]
+            "UPDATE blurts SET content = :content, updated_at = CURRENT_TIMESTAMP WHERE id = :id",
+            [':content' => $content, ':id' => $id]
         );
     }
 
@@ -86,8 +86,8 @@ class Blurt {
      */
     public function delete($id) {
         return $this->db->execute(
-            "DELETE FROM blurts WHERE id = $1",
-            [$id]
+            "DELETE FROM blurts WHERE id = :id",
+            [':id' => $id]
         );
     }
 
@@ -101,10 +101,10 @@ class Blurt {
             "SELECT b.*, u.username
              FROM blurts b
              JOIN users u ON b.user_id = u.id
-             WHERE b.user_id = $1
+             WHERE b.user_id = :user_id
              ORDER BY b.created_at DESC
-             LIMIT $2 OFFSET $3",
-            [$userId, $perPage, $offset]
+             LIMIT :limit OFFSET :offset",
+            [':user_id' => $userId, ':limit' => $perPage, ':offset' => $offset]
         );
     }
 
@@ -119,10 +119,10 @@ class Blurt {
             "SELECT b.*, u.username
              FROM blurts b
              JOIN users u ON b.user_id = u.id
-             WHERE b.content ILIKE $1
+             WHERE b.content ILIKE :pattern
              ORDER BY b.created_at DESC
-             LIMIT $2 OFFSET $3",
-            [$searchPattern, $perPage, $offset]
+             LIMIT :limit OFFSET :offset",
+            [':pattern' => $searchPattern, ':limit' => $perPage, ':offset' => $offset]
         );
     }
 
@@ -135,8 +135,8 @@ class Blurt {
              FROM blurts b
              JOIN users u ON b.user_id = u.id
              ORDER BY b.created_at DESC
-             LIMIT $1",
-            [$limit]
+             LIMIT :limit",
+            [':limit' => $limit]
         );
     }
 
@@ -145,8 +145,8 @@ class Blurt {
      */
     public function exists($id) {
         $result = $this->db->queryOne(
-            "SELECT id FROM blurts WHERE id = $1",
-            [$id]
+            "SELECT id FROM blurts WHERE id = :id",
+            [':id' => $id]
         );
         return $result !== false;
     }
@@ -156,8 +156,8 @@ class Blurt {
      */
     public function isOwner($blurtId, $userId) {
         $blurt = $this->db->queryOne(
-            "SELECT user_id FROM blurts WHERE id = $1",
-            [$blurtId]
+            "SELECT user_id FROM blurts WHERE id = :id",
+            [':id' => $blurtId]
         );
 
         return $blurt && $blurt['user_id'] == $userId;
