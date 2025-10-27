@@ -1,0 +1,12 @@
+{
+    "name": "default",
+    "display_name": "Default Theme",
+    "version": "1.0.0",
+    "author": "Little Blog",
+    "description": "Clean and modern default theme for Little Blog",
+    "settings": {
+        "color_scheme": "light",
+        "font_family": "system-ui",
+        "customizable": true
+    }
+}
