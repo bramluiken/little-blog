@@ -5,9 +5,7 @@
  * Handles all incoming requests and routes them appropriately
  */
 
-// Error reporting (adjust for production)
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+// Error reporting will be configured after loading app config
 
 // Define paths
 define('BASE_PATH', dirname(__DIR__));
@@ -19,11 +17,6 @@ Autoloader::register();
 
 // Load environment variables
 EnvLoader::load(BASE_PATH . '/.env');
-
-// Optional: Add namespace mappings for future use
-// Autoloader::addNamespace('App\\Core', SRC_PATH . '/core');
-// Autoloader::addNamespace('App\\Models', SRC_PATH . '/models');
-// Autoloader::addNamespace('App\\Controllers', SRC_PATH . '/controllers');
 
 // Load configuration
 require_once SRC_PATH . '/config/app.php';
@@ -38,26 +31,16 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Initialize language detection
 if (!isset($_SESSION['locale'])) {
-    // Try to detect from user/guest preference in database
-    if (isset($_SESSION['user_id'])) {
+    // Try to detect from identity preference in database
+    if (isset($_SESSION['identity_id'])) {
         try {
             $db = Database::getInstance();
-            $user = $db->queryOne("SELECT language FROM users WHERE id = :id", ['id' => $_SESSION['user_id']]);
-            if ($user && isset($user['language'])) {
-                $_SESSION['locale'] = $user['language'];
+            $identity = $db->queryOne("SELECT language FROM identities WHERE id = :id", ['id' => $_SESSION['identity_id']]);
+            if ($identity && isset($identity['language'])) {
+                $_SESSION['locale'] = $identity['language'];
             }
         } catch (Exception $e) {
-            error_log("Failed to load user language: " . $e->getMessage());
-        }
-    } elseif (isset($_SESSION['guest_id'])) {
-        try {
-            $db = Database::getInstance();
-            $guest = $db->queryOne("SELECT language FROM guests WHERE id = :id", ['id' => $_SESSION['guest_id']]);
-            if ($guest && isset($guest['language'])) {
-                $_SESSION['locale'] = $guest['language'];
-            }
-        } catch (Exception $e) {
-            error_log("Failed to load guest language: " . $e->getMessage());
+            error_log("Failed to load identity language: " . $e->getMessage());
         }
     }
 
