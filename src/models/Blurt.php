@@ -19,9 +19,9 @@ class Blurt {
         $offset = ($page - 1) * $perPage;
 
         $blurts = $this->db->query(
-            "SELECT b.*, u.username
+            "SELECT b.*, i.canonical_name, i.verified_email, i.is_admin
              FROM blurts b
-             JOIN users u ON b.user_id = u.id
+             JOIN identities i ON b.identity_id = i.id
              ORDER BY b.created_at DESC
              LIMIT :limit OFFSET :offset",
             [':limit' => $perPage, ':offset' => $offset]
@@ -43,9 +43,9 @@ class Blurt {
      */
     public function getById($id) {
         return $this->db->queryOne(
-            "SELECT b.*, u.username
+            "SELECT b.*, i.canonical_name, i.verified_email, i.is_admin
              FROM blurts b
-             JOIN users u ON b.user_id = u.id
+             JOIN identities i ON b.identity_id = i.id
              WHERE b.id = :id",
             [':id' => $id]
         );
@@ -54,14 +54,14 @@ class Blurt {
     /**
      * Create a new blurt
      */
-    public function create($userId, $content) {
+    public function create($identityId, $content) {
         if (empty(trim($content))) {
             throw new Exception("Blurt content cannot be empty");
         }
 
         $this->db->execute(
-            "INSERT INTO blurts (user_id, content) VALUES (:user_id, :content)",
-            [':user_id' => $userId, ':content' => $content]
+            "INSERT INTO blurts (identity_id, content) VALUES (:identity_id, :content)",
+            [':identity_id' => $identityId, ':content' => $content]
         );
 
         return $this->db->lastInsertId();
@@ -92,19 +92,19 @@ class Blurt {
     }
 
     /**
-     * Get blurts by user ID
+     * Get blurts by identity ID
      */
-    public function getByUserId($userId, $page = 1, $perPage = 20) {
+    public function getByIdentityId($identityId, $page = 1, $perPage = 20) {
         $offset = ($page - 1) * $perPage;
 
         return $this->db->query(
-            "SELECT b.*, u.username
+            "SELECT b.*, i.canonical_name, i.verified_email, i.is_admin
              FROM blurts b
-             JOIN users u ON b.user_id = u.id
-             WHERE b.user_id = :user_id
+             JOIN identities i ON b.identity_id = i.id
+             WHERE b.identity_id = :identity_id
              ORDER BY b.created_at DESC
              LIMIT :limit OFFSET :offset",
-            [':user_id' => $userId, ':limit' => $perPage, ':offset' => $offset]
+            [':identity_id' => $identityId, ':limit' => $perPage, ':offset' => $offset]
         );
     }
 
@@ -116,9 +116,9 @@ class Blurt {
         $searchPattern = '%' . $query . '%';
 
         return $this->db->query(
-            "SELECT b.*, u.username
+            "SELECT b.*, i.canonical_name, i.verified_email, i.is_admin
              FROM blurts b
-             JOIN users u ON b.user_id = u.id
+             JOIN identities i ON b.identity_id = i.id
              WHERE b.content ILIKE :pattern
              ORDER BY b.created_at DESC
              LIMIT :limit OFFSET :offset",
@@ -131,9 +131,9 @@ class Blurt {
      */
     public function getRecent($limit = 10) {
         return $this->db->query(
-            "SELECT b.*, u.username
+            "SELECT b.*, i.canonical_name, i.verified_email, i.is_admin
              FROM blurts b
-             JOIN users u ON b.user_id = u.id
+             JOIN identities i ON b.identity_id = i.id
              ORDER BY b.created_at DESC
              LIMIT :limit",
             [':limit' => $limit]
@@ -152,15 +152,15 @@ class Blurt {
     }
 
     /**
-     * Check if user owns a blurt
+     * Check if identity owns a blurt
      */
-    public function isOwner($blurtId, $userId) {
+    public function isOwner($blurtId, $identityId) {
         $blurt = $this->db->queryOne(
-            "SELECT user_id FROM blurts WHERE id = :id",
+            "SELECT identity_id FROM blurts WHERE id = :id",
             [':id' => $blurtId]
         );
 
-        return $blurt && $blurt['user_id'] == $userId;
+        return $blurt && $blurt['identity_id'] == $identityId;
     }
 
     /**
@@ -168,14 +168,14 @@ class Blurt {
      */
     public function getStats() {
         $totalBlurts = $this->db->queryOne("SELECT COUNT(*) as count FROM blurts");
-        $totalUsers = $this->db->queryOne("SELECT COUNT(*) as count FROM users");
+        $totalIdentities = $this->db->queryOne("SELECT COUNT(*) as count FROM identities");
         $latestBlurt = $this->db->queryOne(
             "SELECT created_at FROM blurts ORDER BY created_at DESC LIMIT 1"
         );
 
         return [
             'total_blurts' => $totalBlurts['count'],
-            'total_users' => $totalUsers['count'],
+            'total_identities' => $totalIdentities['count'],
             'latest_blurt' => $latestBlurt['created_at'] ?? null
         ];
     }

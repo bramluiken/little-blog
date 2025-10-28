@@ -11,7 +11,14 @@
       "Bash(cat:*)",
       "Bash(php -l:*)",
       "Bash(find:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Read(//c/Users/bluik/.ssh/**)",
+      "Bash(ssh root@bramluiken.nl \"systemctl status postgresql || echo ''PostgreSQL service not found'' && which psql && php -v && nginx -v\")",
+      "Bash(ssh root@bramluiken.nl \"ls -la /var/www/ && ls -la /etc/nginx/sites-available/ | head -15\")",
+      "Bash(ssh root@bramluiken.nl \"sudo -u postgres psql -c \"\"CREATE DATABASE littleblog;\"\" && sudo -u postgres psql -c \"\"CREATE USER littleblog_user WITH PASSWORD ''LittleBlog2025!Secure'';\"\" && sudo -u postgres psql -c \"\"GRANT ALL PRIVILEGES ON DATABASE littleblog TO littleblog_user;\"\" && sudo -u postgres psql -c \"\"ALTER DATABASE littleblog OWNER TO littleblog_user;\"\"\")",
+      "Bash(ssh root@bramluiken.nl \"ls -la /var/www/bramluiken.nl/\")",
+      "Bash(ssh root@bramluiken.nl \"cd /var/www/bramluiken.nl && cp .env /tmp/env-backup && tar xzf /tmp/littleblog-deploy.tar.gz && cp /tmp/env-backup .env && chown -R www-data:www-data /var/www/bramluiken.nl && rm /tmp/littleblog-deploy.tar.gz /tmp/env-backup\")",
+      "Bash(ssh:*)"
     ],
     "deny": [],
     "ask": []

@@ -1,5 +1,5 @@
 <?php
-$pageTitle = 'Blurt by ' . $this->escape($blurt['username']);
+$pageTitle = 'Blurt by ' . $this->escape($blurt['canonical_name']);
 ?>
 
 <div class="blurt-single">

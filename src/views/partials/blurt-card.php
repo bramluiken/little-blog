@@ -1,7 +1,7 @@
 <article class="blurt-card" id="blurt-<?= $blurt['id'] ?>">
     <div class="blurt-header">
         <div class="blurt-meta">
-            <span class="blurt-author"><?= $this->escape($blurt['username']) ?></span>
+            <span class="blurt-author"><?= $this->escape($blurt['canonical_name']) ?></span>
             <span class="blurt-date" title="<?= $this->escape($blurt['created_at']) ?>">
                 <?= $this->timeAgo($blurt['created_at']) ?>
             </span>

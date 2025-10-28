@@ -32,29 +32,16 @@ class LanguageController {
         }
         $_SESSION['locale'] = $locale;
 
-        // If user is logged in, update database
-        if (isset($_SESSION['user_id'])) {
+        // If identity is logged in, update database
+        if (isset($_SESSION['identity_id'])) {
             try {
                 $db = Database::getInstance();
                 $db->execute(
-                    "UPDATE users SET language = :language WHERE id = :id",
-                    ['language' => $locale, 'id' => $_SESSION['user_id']]
+                    "UPDATE identities SET language = :language WHERE id = :id",
+                    ['language' => $locale, 'id' => $_SESSION['identity_id']]
                 );
             } catch (Exception $e) {
-                error_log("Failed to update user language: " . $e->getMessage());
-            }
-        }
-
-        // If guest is logged in, update guest language
-        if (isset($_SESSION['guest_id'])) {
-            try {
-                $db = Database::getInstance();
-                $db->execute(
-                    "UPDATE guests SET language = :language WHERE id = :id",
-                    ['language' => $locale, 'id' => $_SESSION['guest_id']]
-                );
-            } catch (Exception $e) {
-                error_log("Failed to update guest language: " . $e->getMessage());
+                error_log("Failed to update identity language: " . $e->getMessage());
             }
         }
 

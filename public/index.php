@@ -14,6 +14,7 @@ define('SRC_PATH', BASE_PATH . '/src');
 // Load the autoloader
 require_once SRC_PATH . '/core/Autoloader.php';
 Autoloader::register();
+Autoloader::addNamespace('Core', SRC_PATH . '/core');
 
 // Load environment variables
 EnvLoader::load(BASE_PATH . '/.env');

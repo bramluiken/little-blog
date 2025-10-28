@@ -7,12 +7,10 @@
  */
 class BlurtController {
     private $blurtModel;
-    private $auth;
     private $template;
 
     public function __construct() {
         $this->blurtModel = new Blurt();
-        $this->auth = null;
         $this->template = new Template();
     }
 
@@ -43,8 +41,8 @@ class BlurtController {
                 'blurts' => $blurts,
                 'currentPage' => $page,
                 'totalPages' => $totalPages,
-                'isLoggedIn' => $thisAdminAuth::isAdmin(),
-                'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
+                'isLoggedIn' => AdminAuth::isAdmin(),
+                'username' => AdminAuth::getAdminIdentity()["canonical_name"] ?? "",
                 'guest' => $guest,
                 'guestToken' => $_GET['guest_token'] ?? ''
             ]);
@@ -80,16 +78,18 @@ class BlurtController {
         // Check if current user is a guest
         $guest = GuestController::getCurrentGuest();
 
+        $identityId = AdminAuth::getAdminIdentityId();
+
         $this->template
             ->setLayout('main')
             ->with([
                 'blurt' => $blurt,
                 'replies' => $replies,
                 'replyCount' => $replyCount,
-                'isLoggedIn' => $thisAdminAuth::isAdmin(),
-                'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
-                'isOwner' => $thisAdminAuth::isAdmin() &&
-                            $this->blurtModel->isOwner($id, $this->auth->getUserId()),
+                'isLoggedIn' => AdminAuth::isAdmin(),
+                'username' => AdminAuth::getAdminIdentity()["canonical_name"] ?? "",
+                'isOwner' => AdminAuth::isAdmin() && $identityId &&
+                            $this->blurtModel->isOwner($id, $identityId),
                 'guest' => $guest,
                 'guestToken' => $_GET['guest_token'] ?? ''
             ]);
@@ -101,14 +101,13 @@ class BlurtController {
      * Show the create blurt form
      */
     public function create($params) {
-        $thisAdminAuth::requireAdminAuth();
+        AdminAuth::requireAdminAuth();
 
         $this->template
             ->setLayout('main')
             ->with([
                 'isLoggedIn' => true,
-                'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
-                'csrfToken' => $this->auth->generateCsrfToken()
+                'username' => AdminAuth::getAdminIdentity()["canonical_name"] ?? ""
             ]);
 
         echo $this->template->render('blurts/create');
@@ -118,20 +117,13 @@ class BlurtController {
      * Store a new blurt
      */
     public function store($params) {
-        $thisAdminAuth::requireAdminAuth();
-
-        // Verify CSRF token
-        $csrfToken = $_POST['csrf_token'] ?? '';
-        if (!$this->auth->verifyCsrfToken($csrfToken)) {
-            http_response_code(403);
-            echo "Invalid CSRF token";
-            return;
-        }
+        AdminAuth::requireAdminAuth();
+        $identityId = AdminAuth::getAdminIdentityId();
 
         $content = $_POST['content'] ?? '';
 
         try {
-            $blurtId = $this->blurtModel->create($this->auth->getUserId(), $content);
+            $blurtId = $this->blurtModel->create($identityId, $content);
             Router::redirect('/blurts/' . $blurtId);
         } catch (Exception $e) {
             $this->template
@@ -140,8 +132,7 @@ class BlurtController {
                     'error' => $e->getMessage(),
                     'content' => $content,
                     'isLoggedIn' => true,
-                    'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
-                    'csrfToken' => $this->auth->generateCsrfToken()
+                    'username' => AdminAuth::getAdminIdentity()["canonical_name"] ?? ""
                 ]);
 
             echo $this->template->render('blurts/create');
@@ -152,7 +143,8 @@ class BlurtController {
      * Show edit form
      */
     public function edit($params) {
-        $thisAdminAuth::requireAdminAuth();
+        AdminAuth::requireAdminAuth();
+        $identityId = AdminAuth::getAdminIdentityId();
 
         $id = $params['id'] ?? null;
 
@@ -163,7 +155,7 @@ class BlurtController {
         }
 
         // Check ownership
-        if (!$this->blurtModel->isOwner($id, $this->auth->getUserId())) {
+        if (!$this->blurtModel->isOwner($id, $identityId)) {
             http_response_code(403);
             echo "You don't have permission to edit this blurt";
             return;
@@ -182,8 +174,7 @@ class BlurtController {
             ->with([
                 'blurt' => $blurt,
                 'isLoggedIn' => true,
-                'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
-                'csrfToken' => $this->auth->generateCsrfToken()
+                'username' => AdminAuth::getAdminIdentity()["canonical_name"] ?? ""
             ]);
 
         echo $this->template->render('blurts/edit');
@@ -193,7 +184,8 @@ class BlurtController {
      * Update a blurt
      */
     public function update($params) {
-        $thisAdminAuth::requireAdminAuth();
+        AdminAuth::requireAdminAuth();
+        $identityId = AdminAuth::getAdminIdentityId();
 
         $id = $params['id'] ?? null;
 
@@ -203,16 +195,8 @@ class BlurtController {
             return;
         }
 
-        // Verify CSRF token
-        $csrfToken = $_POST['csrf_token'] ?? '';
-        if (!$this->auth->verifyCsrfToken($csrfToken)) {
-            http_response_code(403);
-            echo "Invalid CSRF token";
-            return;
-        }
-
         // Check ownership
-        if (!$this->blurtModel->isOwner($id, $this->auth->getUserId())) {
+        if (!$this->blurtModel->isOwner($id, $identityId)) {
             http_response_code(403);
             echo "You don't have permission to edit this blurt";
             return;
@@ -232,8 +216,7 @@ class BlurtController {
                     'error' => $e->getMessage(),
                     'blurt' => $blurt,
                     'isLoggedIn' => true,
-                    'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
-                    'csrfToken' => $this->auth->generateCsrfToken()
+                    'username' => AdminAuth::getAdminIdentity()["canonical_name"] ?? ""
                 ]);
 
             echo $this->template->render('blurts/edit');
@@ -244,7 +227,8 @@ class BlurtController {
      * Delete a blurt
      */
     public function destroy($params) {
-        $thisAdminAuth::requireAdminAuth();
+        AdminAuth::requireAdminAuth();
+        $identityId = AdminAuth::getAdminIdentityId();
 
         $id = $params['id'] ?? null;
 
@@ -254,16 +238,8 @@ class BlurtController {
             return;
         }
 
-        // Verify CSRF token
-        $csrfToken = $_POST['csrf_token'] ?? '';
-        if (!$this->auth->verifyCsrfToken($csrfToken)) {
-            http_response_code(403);
-            echo "Invalid CSRF token";
-            return;
-        }
-
         // Check ownership
-        if (!$this->blurtModel->isOwner($id, $this->auth->getUserId())) {
+        if (!$this->blurtModel->isOwner($id, $identityId)) {
             http_response_code(403);
             echo "You don't have permission to delete this blurt";
             return;
