@@ -18,8 +18,9 @@ class JWT {
 
     /**
      * Encode data to JWT
+     * Note: Tokens never expire for device sessions
      */
-    public static function encode($payload, $expiresIn = 2592000) { // 30 days default
+    public static function encode($payload, $expiresIn = null) {
         self::init();
 
         $header = [
@@ -28,7 +29,10 @@ class JWT {
         ];
 
         $payload['iat'] = time();
-        $payload['exp'] = time() + $expiresIn;
+        // Device sessions never expire - omit exp claim
+        // if ($expiresIn) {
+        //     $payload['exp'] = time() + $expiresIn;
+        // }
 
         $headerEncoded = self::base64UrlEncode(json_encode($header));
         $payloadEncoded = self::base64UrlEncode(json_encode($payload));
@@ -73,10 +77,10 @@ class JWT {
 
         $payload = json_decode(self::base64UrlDecode($payloadEncoded), true);
 
-        // Check expiration
-        if (isset($payload['exp']) && $payload['exp'] < time()) {
-            throw new Exception('Token expired');
-        }
+        // Device sessions never expire - skip expiration check
+        // if (isset($payload['exp']) && $payload['exp'] < time()) {
+        //     throw new Exception('Token expired');
+        // }
 
         return $payload;
     }

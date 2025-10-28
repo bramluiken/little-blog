@@ -157,6 +157,23 @@ class Email {
     }
 
     /**
+     * Send device verification email
+     * Can be used on multiple devices with the same verification link
+     */
+    public function sendDeviceVerification($device, $verificationToken) {
+        $subject = 'Verify your device for ' . $this->fromName;
+
+        $htmlBody = $this->renderTemplate('device-verification', [
+            'guest_name' => htmlspecialchars($device['name']),
+            'email' => htmlspecialchars($device['email']),
+            'verification_url' => $this->url('/guest/verify?token=' . $verificationToken . '&device_token=' . urlencode($device['token'])),
+            'shared_verification_url' => $this->url('/guest/verify?token=' . $verificationToken)
+        ]);
+
+        return $this->send($device['email'], $subject, $htmlBody);
+    }
+
+    /**
      * Render email template
      */
     private function renderTemplate($template, $data) {

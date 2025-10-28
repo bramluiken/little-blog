@@ -3,7 +3,7 @@
 /**
  * GuestController
  *
- * Handles guest authentication and registration
+ * Handles device-based guest authentication with identity linking
  */
 class GuestController {
     private $guestModel;
@@ -31,7 +31,8 @@ class GuestController {
     }
 
     /**
-     * Handle guest authentication (create or send login link)
+     * Handle device authentication
+     * Creates device session with conditional verification based on email status
      */
     public function authenticate($params) {
         $name = $_POST['name'] ?? '';
@@ -56,16 +57,44 @@ class GuestController {
         }
 
         try {
-            // Create or get existing guest
-            $guest = $this->guestModel->createOrGet($name, $email);
+            // Create or get device session based on email verification status
+            $result = $this->guestModel->createOrGetDeviceSession($name, $email);
 
-            // Send authentication email
-            $this->email->sendGuestAuthLink($guest, $guest['token']);
+            if ($result['requires_verification']) {
+                // Email already verified by another device - must verify this device
+                $this->email->sendDeviceVerification($result, $result['verification_token']);
 
-            echo json_encode([
-                'success' => true,
-                'message' => 'Check your email for a login link!'
-            ]);
+                echo json_encode([
+                    'success' => true,
+                    'device_token' => $result['token'],
+                    'email_verified' => false,
+                    'requires_verification' => true,
+                    'message' => 'This email is already in use. Check your email to verify this device.',
+                    'reason' => $result['reason']
+                ]);
+            } elseif ($result['email_verified']) {
+                // New email - verified immediately
+                echo json_encode([
+                    'success' => true,
+                    'device_token' => $result['token'],
+                    'email_verified' => true,
+                    'requires_verification' => false,
+                    'message' => 'Welcome! You can start posting immediately.',
+                    'reason' => $result['reason']
+                ]);
+            } else {
+                // Existing unverified email - send verification (optional)
+                $this->email->sendDeviceVerification($result, $result['verification_token']);
+
+                echo json_encode([
+                    'success' => true,
+                    'device_token' => $result['token'],
+                    'email_verified' => false,
+                    'requires_verification' => false,
+                    'message' => 'Check your email for a verification link. You can verify your email on any device.',
+                    'reason' => $result['reason']
+                ]);
+            }
         } catch (Exception $e) {
             error_log('Guest auth error: ' . $e->getMessage());
             http_response_code(500);
@@ -77,64 +106,50 @@ class GuestController {
     }
 
     /**
-     * Handle authentication via token (from email link)
-     */
-    public function authWithToken($params) {
-        $token = $_GET['token'] ?? '';
-
-        if (empty($token)) {
-            http_response_code(400);
-            echo "Invalid token";
-            return;
-        }
-
-        $guest = $this->guestModel->verifyToken($token);
-
-        if (!$guest) {
-            http_response_code(401);
-            $this->template
-                ->setLayout('main')
-                ->with([
-                    'error' => 'Invalid or expired token. Please request a new login link.',
-                    'isLoggedIn' => false
-                ]);
-
-            echo $this->template->render('guest/auth');
-            return;
-        }
-
-        // Redirect to home with token in URL or store in session
-        // For stateless JWT, we'll redirect with success message
-        Router::redirect('/?guest_token=' . urlencode($token));
-    }
-
-    /**
-     * Verify guest email
+     * Handle email verification
+     * Can be called on any device with the same verification link
      */
     public function verifyEmail($params) {
         $verificationToken = $_GET['token'] ?? '';
+        $deviceToken = $_GET['device_token'] ?? null;
 
         if (empty($verificationToken)) {
             http_response_code(400);
-            echo "Invalid verification token";
+            $this->template
+                ->setLayout('main')
+                ->with([
+                    'error' => 'Invalid verification token',
+                    'isLoggedIn' => false
+                ]);
+            echo $this->template->render('guest/verified');
             return;
         }
 
-        $success = $this->guestModel->verifyEmail($verificationToken);
+        // Verify email and link device(s) to identity
+        $success = $this->guestModel->verifyEmailAndLinkDevice($verificationToken, $deviceToken);
+
+        if ($success) {
+            $message = $deviceToken
+                ? 'Email verified successfully on this device!'
+                : 'Email verified successfully! You can now use this verification link on other devices.';
+        } else {
+            $message = 'Invalid or expired verification token';
+        }
 
         $this->template
             ->setLayout('main')
             ->with([
-                'success' => $success ? 'Email verified successfully!' : null,
-                'error' => !$success ? 'Invalid verification token' : null,
-                'isLoggedIn' => false
+                'success' => $success ? $message : null,
+                'error' => !$success ? $message : null,
+                'isLoggedIn' => false,
+                'device_token' => $deviceToken
             ]);
 
         echo $this->template->render('guest/verified');
     }
 
     /**
-     * Get current guest from JWT token (helper for other controllers)
+     * Get current guest device from JWT token
      */
     public static function getCurrentGuest() {
         // Check for token in Authorization header
@@ -167,7 +182,7 @@ class GuestController {
     }
 
     /**
-     * Require guest authentication
+     * Require guest authentication (for protected endpoints)
      */
     public static function requireGuestAuth() {
         $guest = self::getCurrentGuest();
@@ -177,6 +192,33 @@ class GuestController {
             echo json_encode([
                 'error' => 'Unauthorized',
                 'message' => 'Guest authentication required'
+            ]);
+            exit;
+        }
+
+        return $guest;
+    }
+
+    /**
+     * Require verified guest (identity-linked device)
+     */
+    public static function requireVerifiedGuest() {
+        $guest = self::getCurrentGuest();
+
+        if (!$guest) {
+            http_response_code(401);
+            echo json_encode([
+                'error' => 'Unauthorized',
+                'message' => 'Guest authentication required'
+            ]);
+            exit;
+        }
+
+        if (!$guest['email_verified']) {
+            http_response_code(403);
+            echo json_encode([
+                'error' => 'Forbidden',
+                'message' => 'Email verification required'
             ]);
             exit;
         }

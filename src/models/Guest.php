@@ -1,92 +1,162 @@
 <?php
 
 /**
- * Guest Model
+ * Guest Model (Device Sessions)
  *
- * Handles JWT-authenticated guest users
+ * Handles device-based JWT authentication for guest users
+ * Each device gets a persistent session that never expires
+ * Multiple devices can share an email and link to a unified identity
  */
 class Guest {
     private $db;
+    private $identityModel;
 
     public function __construct() {
         $this->db = Database::getInstance();
+        $this->identityModel = new GuestIdentity();
     }
 
     /**
-     * Create a new guest or get existing one
+     * Create or get device session based on email existence and verification status
+     *
+     * Flow:
+     * - New email: Create verified device immediately
+     * - Existing verified email: Create unverified device, require verification
+     * - Existing unverified email: Create device with shared verification token
      */
-    public function createOrGet($name, $email) {
-        // Check if guest already exists
-        $existing = $this->getByEmail($email);
+    public function createOrGetDeviceSession($name, $email) {
+        // Check if any device with this email exists
+        $existingDevices = $this->getDevicesByEmail($email);
+        $hasVerifiedDevice = false;
+        $sharedVerificationToken = null;
 
-        if ($existing) {
-            // Create a new session for existing guest
-            $token = $this->createSession($existing['id']);
-            return [
-                'id' => $existing['id'],
-                'name' => $existing['name'],
-                'email' => $existing['email'],
-                'token' => $token,
-                'verification_token' => null,
-                'email_verified' => $existing['email_verified']
-            ];
+        foreach ($existingDevices as $device) {
+            if ($device['email_verified']) {
+                $hasVerifiedDevice = true;
+                break;
+            }
+            if (!$sharedVerificationToken && $device['verification_token']) {
+                $sharedVerificationToken = $device['verification_token'];
+            }
         }
 
-        // Generate JWT token with unique session ID
+        // Generate device token with unique device ID
+        $deviceId = bin2hex(random_bytes(16));
         $token = JWT::encode([
             'email' => $email,
             'name' => $name,
             'type' => 'guest',
-            'session_id' => bin2hex(random_bytes(16)),
+            'device_id' => $deviceId,
             'issued_at' => time()
         ]);
 
         $tokenHash = JWT::hash($token);
-        $verificationToken = bin2hex(random_bytes(32));
 
-        $this->db->execute(
-            "INSERT INTO guests (name, email, jwt_token_hash, verification_token)
-             VALUES (:name, :email, :jwt_token_hash, :verification_token)",
-            [':name' => $name, ':email' => $email, ':jwt_token_hash' => $tokenHash, ':verification_token' => $verificationToken]
-        );
+        if ($hasVerifiedDevice) {
+            // Email exists with verified device - new device must verify
+            // Use existing identity's verification token or create new one
+            $identity = $this->identityModel->getByEmail($email);
+            $verificationToken = $identity['verification_token'] ?? bin2hex(random_bytes(32));
 
-        $guestId = $this->db->lastInsertId();
+            // Update identity with verification token if not present
+            if (!$identity['verification_token']) {
+                $this->db->execute(
+                    "UPDATE guest_identities SET verification_token = :token WHERE id = :id",
+                    [':token' => $verificationToken, ':id' => $identity['id']]
+                );
+            }
 
-        // Create initial session for new guest
-        $this->storeSession($guestId, $tokenHash);
+            // Create unverified device session
+            $this->createDeviceSession($tokenHash, null, $name, $email, false, $verificationToken);
 
-        return [
-            'id' => $guestId,
-            'name' => $name,
-            'email' => $email,
-            'token' => $token,
-            'verification_token' => $verificationToken,
-            'email_verified' => false
-        ];
+            return [
+                'device_id' => $this->db->lastInsertId(),
+                'name' => $name,
+                'email' => $email,
+                'token' => $token,
+                'email_verified' => false,
+                'verification_token' => $verificationToken,
+                'requires_verification' => true,
+                'reason' => 'email_already_verified'
+            ];
+
+        } elseif (!empty($existingDevices)) {
+            // Email exists but no verified devices yet - share verification token
+            if (!$sharedVerificationToken) {
+                $sharedVerificationToken = bin2hex(random_bytes(32));
+            }
+
+            // Create device session with shared verification token
+            $this->createDeviceSession($tokenHash, null, $name, $email, false, $sharedVerificationToken);
+
+            return [
+                'device_id' => $this->db->lastInsertId(),
+                'name' => $name,
+                'email' => $email,
+                'token' => $token,
+                'email_verified' => false,
+                'verification_token' => $sharedVerificationToken,
+                'requires_verification' => false,
+                'reason' => 'email_exists_unverified'
+            ];
+
+        } else {
+            // Completely new email - create verified device immediately
+            // Create identity first
+            $identityId = $this->identityModel->create($email, $name);
+
+            // Create verified device session linked to identity
+            $this->createDeviceSession($tokenHash, $identityId, $name, $email, true, null);
+
+            return [
+                'device_id' => $this->db->lastInsertId(),
+                'name' => $name,
+                'email' => $email,
+                'token' => $token,
+                'email_verified' => true,
+                'verification_token' => null,
+                'requires_verification' => false,
+                'reason' => 'new_email'
+            ];
+        }
     }
 
     /**
-     * Get guest by email
+     * Create a device session record
      */
-    public function getByEmail($email) {
-        return $this->db->queryOne(
-            "SELECT * FROM guests WHERE email = :email",
+    private function createDeviceSession($tokenHash, $identityId, $name, $email, $verified, $verificationToken) {
+        $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
+        $ipAddress = $_SERVER['REMOTE_ADDR'] ?? null;
+
+        $this->db->execute(
+            "INSERT INTO device_sessions
+             (device_token_hash, guest_identity_id, device_fingerprint, ip_address, name, email, email_verified, verification_token)
+             VALUES (:device_token_hash, :guest_identity_id, :device_fingerprint, :ip_address, :name, :email, :email_verified, :verification_token)",
+            [
+                ':device_token_hash' => $tokenHash,
+                ':guest_identity_id' => $identityId,
+                ':device_fingerprint' => $userAgent,
+                ':ip_address' => $ipAddress,
+                ':name' => $name,
+                ':email' => $email,
+                ':email_verified' => $verified,
+                ':verification_token' => $verificationToken
+            ]
+        );
+    }
+
+    /**
+     * Get all device sessions with a specific email
+     */
+    public function getDevicesByEmail($email) {
+        return $this->db->query(
+            "SELECT * FROM device_sessions WHERE email = :email",
             [':email' => $email]
         );
     }
 
     /**
-     * Get guest by ID
-     */
-    public function getById($id) {
-        return $this->db->queryOne(
-            "SELECT * FROM guests WHERE id = :id",
-            [':id' => $id]
-        );
-    }
-
-    /**
-     * Verify JWT token and return guest data
+     * Get device session by token
      */
     public function verifyToken($token) {
         $payload = JWT::verify($token);
@@ -97,201 +167,202 @@ class Guest {
 
         $tokenHash = JWT::hash($token);
 
-        // Check if session exists
-        $session = $this->db->queryOne(
-            "SELECT gs.*, g.*
-             FROM guest_sessions gs
-             JOIN guests g ON gs.guest_id = g.id
-             WHERE gs.jwt_token_hash = :jwt_token_hash",
-            [':jwt_token_hash' => $tokenHash]
+        // Get device session
+        $device = $this->db->queryOne(
+            "SELECT ds.*, gi.canonical_name as identity_name, gi.verified_email as identity_email
+             FROM device_sessions ds
+             LEFT JOIN guest_identities gi ON ds.guest_identity_id = gi.id
+             WHERE ds.device_token_hash = :device_token_hash",
+            [':device_token_hash' => $tokenHash]
         );
 
-        if (!$session) {
-            // Fallback: Check old jwt_token_hash column for backwards compatibility
-            $guest = $this->db->queryOne(
-                "SELECT * FROM guests WHERE jwt_token_hash = :jwt_token_hash",
-                [':jwt_token_hash' => $tokenHash]
-            );
-
-            if (!$guest) {
-                return null;
-            }
-
-            // Migrate old token to sessions table
-            $this->storeSession($guest['id'], $tokenHash);
-            $this->updateSessionActivity($tokenHash);
-            return $guest;
+        if (!$device) {
+            return null;
         }
 
-        // Update session activity
-        $this->updateSessionActivity($tokenHash);
+        // Update last active
+        $this->updateLastActive($device['id']);
 
-        return $session;
+        return $device;
     }
 
     /**
-     * Update last active timestamp
+     * Verify email and link device to identity
+     * This can be called multiple times with the same verification token on different devices
      */
-    public function updateLastActive($guestId) {
-        $this->db->execute(
-            "UPDATE guests SET last_active_at = CURRENT_TIMESTAMP WHERE id = :guest_id",
-            [':guest_id' => $guestId]
-        );
-    }
-
-    /**
-     * Verify email with verification token
-     */
-    public function verifyEmail($verificationToken) {
-        $guest = $this->db->queryOne(
-            "SELECT * FROM guests WHERE verification_token = :verification_token",
+    public function verifyEmailAndLinkDevice($verificationToken, $currentDeviceToken = null) {
+        // Find all devices with this verification token
+        $devices = $this->db->query(
+            "SELECT * FROM device_sessions WHERE verification_token = :verification_token",
             [':verification_token' => $verificationToken]
         );
 
-        if (!$guest) {
+        if (empty($devices)) {
+            // Check if identity has this token
+            $identity = $this->identityModel->getByVerificationToken($verificationToken);
+            if (!$identity) {
+                return false;
+            }
+
+            // If current device token provided, verify just that device
+            if ($currentDeviceToken) {
+                $tokenHash = JWT::hash($currentDeviceToken);
+                $device = $this->db->queryOne(
+                    "SELECT * FROM device_sessions WHERE device_token_hash = :token_hash AND email = :email",
+                    [':token_hash' => $tokenHash, ':email' => $identity['verified_email']]
+                );
+
+                if ($device) {
+                    $this->identityModel->linkDevice($identity['id'], $device['id']);
+                    return true;
+                }
+            }
             return false;
         }
 
-        $this->db->execute(
-            "UPDATE guests SET email_verified = TRUE, verification_token = NULL WHERE id = :id",
-            [':id' => $guest['id']]
+        $email = $devices[0]['email'];
+
+        // Get or create identity for this email
+        $identity = $this->identityModel->getByEmail($email);
+
+        if (!$identity) {
+            // Create new identity
+            $identityId = $this->identityModel->create($email, $devices[0]['name']);
+            $identity = $this->identityModel->getById($identityId);
+        }
+
+        // If current device token is provided, only verify that specific device
+        if ($currentDeviceToken) {
+            $tokenHash = JWT::hash($currentDeviceToken);
+            $currentDevice = $this->db->queryOne(
+                "SELECT * FROM device_sessions WHERE device_token_hash = :token_hash",
+                [':token_hash' => $tokenHash]
+            );
+
+            if ($currentDevice && $currentDevice['verification_token'] === $verificationToken) {
+                // Verify and link this specific device
+                $this->identityModel->linkDevice($identity['id'], $currentDevice['id']);
+            }
+        } else {
+            // No specific device - link all devices with this verification token
+            foreach ($devices as $device) {
+                $this->identityModel->linkDevice($identity['id'], $device['id']);
+            }
+        }
+
+        // Clear verification token from identity if all devices are verified
+        $unverifiedDevices = $this->db->query(
+            "SELECT * FROM device_sessions WHERE email = :email AND email_verified = FALSE",
+            [':email' => $email]
         );
+
+        if (empty($unverifiedDevices)) {
+            $this->identityModel->clearVerificationToken($identity['id']);
+        }
 
         return true;
     }
 
     /**
-     * Refresh JWT token for a guest (creates new session)
+     * Get device session by ID
      */
-    public function refreshToken($guestId) {
-        $guest = $this->getById($guestId);
-
-        if (!$guest) {
-            return null;
-        }
-
-        // Create a new session instead of updating
-        return $this->createSession($guestId);
+    public function getDeviceById($id) {
+        return $this->db->queryOne(
+            "SELECT * FROM device_sessions WHERE id = :id",
+            [':id' => $id]
+        );
     }
 
     /**
-     * Create a new session for a guest
+     * Update last active timestamp
      */
-    public function createSession($guestId) {
-        $guest = $this->getById($guestId);
-
-        if (!$guest) {
-            return null;
-        }
-
-        // Generate new token with unique session ID
-        $token = JWT::encode([
-            'email' => $guest['email'],
-            'name' => $guest['name'],
-            'type' => 'guest',
-            'id' => $guest['id'],
-            'session_id' => bin2hex(random_bytes(16)), // Unique per session
-            'issued_at' => time()
-        ]);
-
-        $tokenHash = JWT::hash($token);
-
-        // Store session
-        $this->storeSession($guestId, $tokenHash);
-
-        return $token;
-    }
-
-    /**
-     * Store a session in the guest_sessions table
-     */
-    private function storeSession($guestId, $tokenHash) {
-        $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
-        $ipAddress = $_SERVER['REMOTE_ADDR'] ?? null;
-
+    public function updateLastActive($deviceId) {
         $this->db->execute(
-            "INSERT INTO guest_sessions (guest_id, jwt_token_hash, user_agent, ip_address)
-             VALUES (:guest_id, :jwt_token_hash, :user_agent, :ip_address)
-             ON CONFLICT (jwt_token_hash) DO NOTHING",
-            [
-                ':guest_id' => $guestId,
-                ':jwt_token_hash' => $tokenHash,
-                ':user_agent' => $userAgent,
-                ':ip_address' => $ipAddress
-            ]
+            "UPDATE device_sessions SET last_active_at = CURRENT_TIMESTAMP WHERE id = :device_id",
+            [':device_id' => $deviceId]
         );
     }
 
     /**
-     * Update session activity timestamp
+     * Revoke a specific device session
      */
-    private function updateSessionActivity($tokenHash) {
-        $this->db->execute(
-            "UPDATE guest_sessions SET last_active_at = CURRENT_TIMESTAMP WHERE jwt_token_hash = :jwt_token_hash",
-            [':jwt_token_hash' => $tokenHash]
-        );
-    }
-
-    /**
-     * Revoke a specific session
-     */
-    public function revokeSession($tokenHash) {
+    public function revokeDevice($tokenHash) {
         return $this->db->execute(
-            "DELETE FROM guest_sessions WHERE jwt_token_hash = :jwt_token_hash",
-            [':jwt_token_hash' => $tokenHash]
+            "DELETE FROM device_sessions WHERE device_token_hash = :device_token_hash",
+            [':device_token_hash' => $tokenHash]
         );
     }
 
     /**
-     * Revoke all sessions for a guest
+     * Revoke all device sessions for an identity
      */
-    public function revokeAllSessions($guestId) {
+    public function revokeAllDevicesForIdentity($identityId) {
         return $this->db->execute(
-            "DELETE FROM guest_sessions WHERE guest_id = :guest_id",
-            [':guest_id' => $guestId]
+            "DELETE FROM device_sessions WHERE guest_identity_id = :identity_id",
+            [':identity_id' => $identityId]
         );
     }
 
     /**
-     * Get all active sessions for a guest
+     * Get all device sessions for an identity
      */
-    public function getSessions($guestId) {
+    public function getDevicesByIdentity($identityId) {
         return $this->db->query(
-            "SELECT id, user_agent, ip_address, last_active_at, created_at
-             FROM guest_sessions
-             WHERE guest_id = :guest_id
+            "SELECT id, name, email, device_fingerprint, ip_address, email_verified, last_active_at, created_at
+             FROM device_sessions
+             WHERE guest_identity_id = :identity_id
              ORDER BY last_active_at DESC",
-            [':guest_id' => $guestId]
+            [':identity_id' => $identityId]
         );
     }
 
     /**
-     * Update guest information
+     * Update device name
      */
-    public function update($guestId, $name) {
+    public function updateDeviceName($deviceId, $name) {
         return $this->db->execute(
-            "UPDATE guests SET name = :name WHERE id = :guest_id",
-            [':name' => $name, ':guest_id' => $guestId]
+            "UPDATE device_sessions SET name = :name WHERE id = :device_id",
+            [':name' => $name, ':device_id' => $deviceId]
         );
     }
 
     /**
-     * Get all guests (for admin)
+     * Get all device sessions (for admin)
      */
-    public function getAll($page = 1, $perPage = 20) {
+    public function getAllDevices($page = 1, $perPage = 20) {
         $offset = ($page - 1) * $perPage;
 
         return $this->db->query(
-            "SELECT * FROM guests ORDER BY last_active_at DESC LIMIT :per_page OFFSET :offset",
+            "SELECT ds.*, gi.canonical_name as identity_name
+             FROM device_sessions ds
+             LEFT JOIN guest_identities gi ON ds.guest_identity_id = gi.id
+             ORDER BY ds.last_active_at DESC
+             LIMIT :per_page OFFSET :offset",
             [':per_page' => $perPage, ':offset' => $offset]
         );
     }
 
     /**
-     * Count total guests
+     * Count total device sessions
      */
-    public function getTotalCount() {
-        $result = $this->db->queryOne("SELECT COUNT(*) as count FROM guests");
+    public function getTotalDeviceCount() {
+        $result = $this->db->queryOne("SELECT COUNT(*) as count FROM device_sessions");
         return $result['count'];
+    }
+
+    /**
+     * Legacy method for backward compatibility with existing code
+     * Maps to getDevicesByEmail for now
+     */
+    public function getByEmail($email) {
+        $devices = $this->getDevicesByEmail($email);
+        return !empty($devices) ? $devices[0] : null;
+    }
+
+    /**
+     * Legacy method - maps to getDeviceById
+     */
+    public function getById($id) {
+        return $this->getDeviceById($id);
     }
 }
