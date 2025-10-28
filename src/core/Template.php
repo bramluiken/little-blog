@@ -236,20 +236,22 @@ class Template {
     /**
      * Get all CSS files for the current theme
      * Returns array of CSS file URLs in load order
+     * Theme CSS completely replaces core CSS (not extends)
      */
     public function getThemeStyles() {
         $styles = [];
 
-        // Core styles first
-        $coreStylePath = __DIR__ . '/../../public/css/style.css';
-        if (file_exists($coreStylePath)) {
-            $styles[] = $this->url('/css/style.css');
-        }
-
-        // Theme override styles
+        // Check if theme has its own CSS
         $themeStylePath = __DIR__ . '/../../themes/' . $this->currentTheme . '/css/style.css';
         if (file_exists($themeStylePath)) {
+            // Theme has CSS - use ONLY theme CSS
             $styles[] = $this->url('/themes/' . $this->currentTheme . '/css/style.css');
+        } else {
+            // Theme has no CSS - fallback to core CSS
+            $coreStylePath = __DIR__ . '/../../public/css/style.css';
+            if (file_exists($coreStylePath)) {
+                $styles[] = $this->url('/css/style.css');
+            }
         }
 
         return $styles;

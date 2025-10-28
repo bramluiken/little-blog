@@ -1,0 +1,19 @@
+{
+    "name": "sidebar",
+    "display_name": "Sidebar Theme",
+    "version": "1.0.0",
+    "author": "Little Blog",
+    "description": "A vibrant theme with sidebar navigation featuring warm greens and oranges against slate gray",
+    "settings": {
+        "color_scheme": "warm",
+        "layout": "sidebar",
+        "font_family": "system-ui",
+        "customizable": true,
+        "colors": {
+            "primary_green": "#10b981",
+            "accent_orange": "#f97316",
+            "slate_gray": "#64748b",
+            "warm_slate": "#475569"
+        }
+    }
+}

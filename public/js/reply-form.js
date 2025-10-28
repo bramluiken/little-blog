@@ -67,7 +67,13 @@ const ReplyForm = (function() {
         container.appendChild(messageEl);
 
         if (type !== 'error') {
-            setTimeout(() => messageEl.remove(), 5000);
+            setTimeout(() => {
+                messageEl.remove();
+                // Remove container if empty
+                if (container.children.length === 0) {
+                    container.remove();
+                }
+            }, 5000);
         }
     };
 
@@ -99,7 +105,6 @@ const ReplyForm = (function() {
         // For authenticated users: show compact form with just textarea
         if (isAuthenticated && globalAuth.guestEmail && globalAuth.guestName) {
             formElement.innerHTML = `
-                <div class="reply-form-messages"></div>
                 <div class="guest-info">
                     <strong>Replying as:</strong> ${escapeHtml(globalAuth.guestName)}
                 </div>
@@ -118,7 +123,6 @@ const ReplyForm = (function() {
         } else {
             // For non-authenticated users: show compact form with all fields
             formElement.innerHTML = `
-                <div class="reply-form-messages"></div>
                 <div class="form-group">
                     <input
                         type="text"

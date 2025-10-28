@@ -95,9 +95,9 @@ CREATE INDEX idx_messages_created_at ON messages(created_at DESC);
 INSERT INTO users (username, password_hash, email)
 VALUES ('admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin@example.com');
 
--- Insert default theme
-INSERT INTO themes (name, display_name, active, settings_json)
-VALUES ('default', 'Default Theme', TRUE, '{"color_scheme": "light", "font_family": "system-ui"}');
+-- Note: Themes are auto-discovered from the themes/ directory
+-- The database only stores which theme is currently active
+-- Run the theme initialization script to populate this table: php scripts/init-themes.php
 
 -- Function to update updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()
