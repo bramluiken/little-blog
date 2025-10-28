@@ -13,24 +13,23 @@ ini_set('display_errors', 1);
 define('BASE_PATH', dirname(__DIR__));
 define('SRC_PATH', BASE_PATH . '/src');
 
-// Autoload core classes
-spl_autoload_register(function ($class) {
-    $paths = [
-        SRC_PATH . '/core/' . $class . '.php',
-        SRC_PATH . '/models/' . $class . '.php',
-        SRC_PATH . '/controllers/' . $class . '.php',
-    ];
+// Load the autoloader
+require_once SRC_PATH . '/core/Autoloader.php';
+Autoloader::register();
 
-    foreach ($paths as $path) {
-        if (file_exists($path)) {
-            require_once $path;
-            return;
-        }
-    }
-});
+// Load environment variables
+EnvLoader::load(BASE_PATH . '/.env');
+
+// Optional: Add namespace mappings for future use
+// Autoloader::addNamespace('App\\Core', SRC_PATH . '/core');
+// Autoloader::addNamespace('App\\Models', SRC_PATH . '/models');
+// Autoloader::addNamespace('App\\Controllers', SRC_PATH . '/controllers');
 
 // Load configuration
 require_once SRC_PATH . '/config/app.php';
+
+// Load helper functions
+require_once SRC_PATH . '/helpers.php';
 
 // Start session if not already started
 if (session_status() === PHP_SESSION_NONE) {
@@ -140,5 +139,32 @@ if ($uri === '/api/messages/send-seamless') {
     exit;
 }
 
-// Dispatch the request
-$router->dispatch();
+// Dispatch the request with error handling
+try {
+    $router->dispatch();
+} catch (DatabaseException $e) {
+    error_log("Database Error: " . $e->getMessage());
+    http_response_code(500);
+    if (APP_ENV === 'development') {
+        echo "<h1>Database Error</h1><p>" . htmlspecialchars($e->getMessage()) . "</p>";
+    } else {
+        echo "<h1>500 - Server Error</h1><p>We're experiencing technical difficulties. Please try again later.</p>";
+    }
+} catch (RouterException $e) {
+    error_log("Router Error: " . $e->getMessage());
+    http_response_code(500);
+    if (APP_ENV === 'development') {
+        echo "<h1>Routing Error</h1><p>" . htmlspecialchars($e->getMessage()) . "</p>";
+    } else {
+        echo "<h1>500 - Server Error</h1><p>We're experiencing technical difficulties. Please try again later.</p>";
+    }
+} catch (Exception $e) {
+    error_log("Unexpected Error: " . $e->getMessage());
+    http_response_code(500);
+    if (APP_ENV === 'development') {
+        echo "<h1>Error</h1><p>" . htmlspecialchars($e->getMessage()) . "</p>";
+        echo "<pre>" . htmlspecialchars($e->getTraceAsString()) . "</pre>";
+    } else {
+        echo "<h1>500 - Server Error</h1><p>We're experiencing technical difficulties. Please try again later.</p>";
+    }
+}

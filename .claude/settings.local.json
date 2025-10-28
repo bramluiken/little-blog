@@ -8,7 +8,8 @@
       "Bash(rsync:*)",
       "Bash(tar czf:*)",
       "Bash(scp:*)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(php -l:*)"
     ],
     "deny": [],
     "ask": []

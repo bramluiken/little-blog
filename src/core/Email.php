@@ -160,7 +160,8 @@ class Email {
      * Render email template
      */
     private function renderTemplate($template, $data) {
-        extract($data);
+        // Using EXTR_SKIP for safety
+        extract($data, EXTR_SKIP);
 
         ob_start();
 

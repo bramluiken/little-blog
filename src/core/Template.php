@@ -106,7 +106,9 @@ class Template {
         }
 
         // Extract data to variables
-        extract($this->data);
+        // Using EXTR_SKIP to prevent overwriting existing variables
+        // Safe to use here as data is controlled by the application
+        extract($this->data, EXTR_SKIP);
 
         // Start output buffering
         ob_start();
@@ -134,7 +136,8 @@ class Template {
             throw new Exception("Partial not found: $partial");
         }
 
-        extract($partialData);
+        // Using EXTR_SKIP for safety
+        extract($partialData, EXTR_SKIP);
         include $partialPath;
     }
 

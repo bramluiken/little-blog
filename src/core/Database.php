@@ -40,7 +40,7 @@ class Database {
             );
         } catch (PDOException $e) {
             error_log("Database connection failed: " . $e->getMessage());
-            die("Database connection failed. Please check your configuration.");
+            throw new DatabaseException("Database connection failed. Please check your configuration.", 0, $e);
         }
     }
 

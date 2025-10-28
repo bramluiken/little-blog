@@ -124,25 +124,25 @@ class Router {
             $controllerFile = __DIR__ . '/../controllers/' . $controller . '.php';
 
             if (!file_exists($controllerFile)) {
-                die("Controller not found: $controller");
+                throw new RouterException("Controller not found: $controller");
             }
 
             require_once $controllerFile;
 
             if (!class_exists($controller)) {
-                die("Controller class not found: $controller");
+                throw new RouterException("Controller class not found: $controller");
             }
 
             $controllerInstance = new $controller();
 
             if (!method_exists($controllerInstance, $method)) {
-                die("Method not found: $controller::$method");
+                throw new RouterException("Method not found: $controller::$method");
             }
 
             return call_user_func_array([$controllerInstance, $method], [$params]);
         }
 
-        die("Invalid callback");
+        throw new RouterException("Invalid callback");
     }
 
     /**
