@@ -28,10 +28,10 @@ class Message {
         }
 
         $this->db->execute(
-            "INSERT INTO messages (guest_identity_id, device_session_id, from_guest, subject, content, parent_message_id, email_message_id)
-             VALUES (:guest_identity_id, :device_session_id, :from_guest, :subject, :content, :parent_message_id, :email_message_id)",
+            "INSERT INTO messages (identity_id, device_session_id, from_guest, subject, content, parent_message_id, email_message_id)
+             VALUES (:identity_id, :device_session_id, :from_guest, :subject, :content, :parent_message_id, :email_message_id)",
             [
-                ':guest_identity_id' => $guestIdentityId,
+                ':identity_id' => $guestIdentityId,
                 ':device_session_id' => $deviceSessionId,
                 ':from_guest' => $fromGuest,
                 ':subject' => $subject,
@@ -53,11 +53,11 @@ class Message {
         return $this->db->query(
             "SELECT m.*, gi.canonical_name as guest_name, gi.verified_email as guest_email
              FROM messages m
-             JOIN guest_identities gi ON m.guest_identity_id = gi.id
-             WHERE m.guest_identity_id = :guest_identity_id
+             JOIN identities gi ON m.identity_id = gi.id
+             WHERE m.identity_id = :identity_id
              ORDER BY m.created_at ASC
              LIMIT :per_page OFFSET :offset",
-            [':guest_identity_id' => $guestIdentityId, ':per_page' => $perPage, ':offset' => $offset]
+            [':identity_id' => $guestIdentityId, ':per_page' => $perPage, ':offset' => $offset]
         );
     }
 
@@ -69,13 +69,13 @@ class Message {
 
         // Get the latest message from each guest identity
         return $this->db->query(
-            "SELECT DISTINCT ON (m.guest_identity_id)
-                m.id, m.guest_identity_id, m.from_guest, m.subject, m.content, m.read_at, m.created_at,
+            "SELECT DISTINCT ON (m.identity_id)
+                m.id, m.identity_id, m.from_guest, m.subject, m.content, m.read_at, m.created_at,
                 gi.canonical_name as guest_name, gi.verified_email as guest_email,
-                (SELECT COUNT(*) FROM messages WHERE guest_identity_id = m.guest_identity_id AND from_guest = TRUE AND read_at IS NULL) as unread_count
+                (SELECT COUNT(*) FROM messages WHERE identity_id = m.identity_id AND from_guest = TRUE AND read_at IS NULL) as unread_count
              FROM messages m
-             JOIN guest_identities gi ON m.guest_identity_id = gi.id
-             ORDER BY m.guest_identity_id, m.created_at DESC
+             JOIN identities gi ON m.identity_id = gi.id
+             ORDER BY m.identity_id, m.created_at DESC
              LIMIT :per_page OFFSET :offset",
             [':per_page' => $perPage, ':offset' => $offset]
         );
@@ -88,7 +88,7 @@ class Message {
         return $this->db->queryOne(
             "SELECT m.*, gi.canonical_name as guest_name, gi.verified_email as guest_email
              FROM messages m
-             JOIN guest_identities gi ON m.guest_identity_id = gi.id
+             JOIN identities gi ON m.identity_id = gi.id
              WHERE m.id = :id",
             [':id' => $id]
         );
@@ -101,7 +101,7 @@ class Message {
         return $this->db->queryOne(
             "SELECT m.*, gi.canonical_name as guest_name, gi.verified_email as guest_email
              FROM messages m
-             JOIN guest_identities gi ON m.guest_identity_id = gi.id
+             JOIN identities gi ON m.identity_id = gi.id
              WHERE m.email_message_id = :email_message_id",
             [':email_message_id' => $emailMessageId]
         );
@@ -122,8 +122,8 @@ class Message {
      */
     public function markConversationAsRead($guestIdentityId) {
         return $this->db->execute(
-            "UPDATE messages SET read_at = CURRENT_TIMESTAMP WHERE guest_identity_id = :guest_identity_id AND from_guest = TRUE AND read_at IS NULL",
-            [':guest_identity_id' => $guestIdentityId]
+            "UPDATE messages SET read_at = CURRENT_TIMESTAMP WHERE identity_id = :identity_id AND from_guest = TRUE AND read_at IS NULL",
+            [':identity_id' => $guestIdentityId]
         );
     }
 
@@ -144,10 +144,10 @@ class Message {
         return $this->db->query(
             "SELECT m.*, gi.canonical_name as guest_name, gi.verified_email as guest_email
              FROM messages m
-             JOIN guest_identities gi ON m.guest_identity_id = gi.id
-             WHERE m.guest_identity_id = :guest_identity_id AND m.from_guest = FALSE AND m.read_at IS NULL
+             JOIN identities gi ON m.identity_id = gi.id
+             WHERE m.identity_id = :identity_id AND m.from_guest = FALSE AND m.read_at IS NULL
              ORDER BY m.created_at DESC",
-            [':guest_identity_id' => $guestIdentityId]
+            [':identity_id' => $guestIdentityId]
         );
     }
 
@@ -171,7 +171,7 @@ class Message {
         return $this->db->query(
             "SELECT m.*, gi.canonical_name as guest_name, gi.verified_email as guest_email
              FROM messages m
-             JOIN guest_identities gi ON m.guest_identity_id = gi.id
+             JOIN identities gi ON m.identity_id = gi.id
              WHERE m.content ILIKE :search_pattern OR m.subject ILIKE :search_pattern
              ORDER BY m.created_at DESC
              LIMIT :per_page OFFSET :offset",
@@ -202,7 +202,7 @@ class Message {
             )
             SELECT t.*, gi.canonical_name as guest_name, gi.verified_email as guest_email
             FROM thread t
-            JOIN guest_identities gi ON t.guest_identity_id = gi.id
+            JOIN identities gi ON t.identity_id = gi.id
             ORDER BY t.created_at ASC",
             [':root_id' => $rootId]
         );
@@ -220,7 +220,7 @@ class Message {
      * Count conversations (unique guest identities)
      */
     public function getConversationCount() {
-        $result = $this->db->queryOne("SELECT COUNT(DISTINCT guest_identity_id) as count FROM messages");
+        $result = $this->db->queryOne("SELECT COUNT(DISTINCT identity_id) as count FROM messages");
         return $result['count'];
     }
 }

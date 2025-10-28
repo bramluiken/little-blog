@@ -12,7 +12,7 @@ class BlurtController {
 
     public function __construct() {
         $this->blurtModel = new Blurt();
-        $this->auth = Auth::getInstance();
+        $this->auth = null;
         $this->template = new Template();
     }
 
@@ -43,8 +43,8 @@ class BlurtController {
                 'blurts' => $blurts,
                 'currentPage' => $page,
                 'totalPages' => $totalPages,
-                'isLoggedIn' => $this->auth->isLoggedIn(),
-                'username' => $this->auth->getUsername(),
+                'isLoggedIn' => $thisAdminAuth::isAdmin(),
+                'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
                 'guest' => $guest,
                 'guestToken' => $_GET['guest_token'] ?? ''
             ]);
@@ -86,9 +86,9 @@ class BlurtController {
                 'blurt' => $blurt,
                 'replies' => $replies,
                 'replyCount' => $replyCount,
-                'isLoggedIn' => $this->auth->isLoggedIn(),
-                'username' => $this->auth->getUsername(),
-                'isOwner' => $this->auth->isLoggedIn() &&
+                'isLoggedIn' => $thisAdminAuth::isAdmin(),
+                'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
+                'isOwner' => $thisAdminAuth::isAdmin() &&
                             $this->blurtModel->isOwner($id, $this->auth->getUserId()),
                 'guest' => $guest,
                 'guestToken' => $_GET['guest_token'] ?? ''
@@ -101,13 +101,13 @@ class BlurtController {
      * Show the create blurt form
      */
     public function create($params) {
-        $this->auth->requireAuth();
+        $thisAdminAuth::requireAdminAuth();
 
         $this->template
             ->setLayout('main')
             ->with([
                 'isLoggedIn' => true,
-                'username' => $this->auth->getUsername(),
+                'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
                 'csrfToken' => $this->auth->generateCsrfToken()
             ]);
 
@@ -118,7 +118,7 @@ class BlurtController {
      * Store a new blurt
      */
     public function store($params) {
-        $this->auth->requireAuth();
+        $thisAdminAuth::requireAdminAuth();
 
         // Verify CSRF token
         $csrfToken = $_POST['csrf_token'] ?? '';
@@ -140,7 +140,7 @@ class BlurtController {
                     'error' => $e->getMessage(),
                     'content' => $content,
                     'isLoggedIn' => true,
-                    'username' => $this->auth->getUsername(),
+                    'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
                     'csrfToken' => $this->auth->generateCsrfToken()
                 ]);
 
@@ -152,7 +152,7 @@ class BlurtController {
      * Show edit form
      */
     public function edit($params) {
-        $this->auth->requireAuth();
+        $thisAdminAuth::requireAdminAuth();
 
         $id = $params['id'] ?? null;
 
@@ -182,7 +182,7 @@ class BlurtController {
             ->with([
                 'blurt' => $blurt,
                 'isLoggedIn' => true,
-                'username' => $this->auth->getUsername(),
+                'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
                 'csrfToken' => $this->auth->generateCsrfToken()
             ]);
 
@@ -193,7 +193,7 @@ class BlurtController {
      * Update a blurt
      */
     public function update($params) {
-        $this->auth->requireAuth();
+        $thisAdminAuth::requireAdminAuth();
 
         $id = $params['id'] ?? null;
 
@@ -232,7 +232,7 @@ class BlurtController {
                     'error' => $e->getMessage(),
                     'blurt' => $blurt,
                     'isLoggedIn' => true,
-                    'username' => $this->auth->getUsername(),
+                    'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
                     'csrfToken' => $this->auth->generateCsrfToken()
                 ]);
 
@@ -244,7 +244,7 @@ class BlurtController {
      * Delete a blurt
      */
     public function destroy($params) {
-        $this->auth->requireAuth();
+        $thisAdminAuth::requireAdminAuth();
 
         $id = $params['id'] ?? null;
 

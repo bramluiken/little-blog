@@ -26,11 +26,11 @@ class Reply {
         }
 
         $this->db->execute(
-            "INSERT INTO replies (blurt_id, guest_identity_id, device_session_id, content, parent_reply_id)
-             VALUES (:blurt_id, :guest_identity_id, :device_session_id, :content, :parent_reply_id)",
+            "INSERT INTO replies (blurt_id, identity_id, device_session_id, content, parent_reply_id)
+             VALUES (:blurt_id, :identity_id, :device_session_id, :content, :parent_reply_id)",
             [
                 ':blurt_id' => $blurtId,
-                ':guest_identity_id' => $guestIdentityId,
+                ':identity_id' => $guestIdentityId,
                 ':device_session_id' => $deviceSessionId,
                 ':content' => $content,
                 ':parent_reply_id' => $parentReplyId
@@ -49,7 +49,7 @@ class Reply {
         $replies = $this->db->query(
             "SELECT r.*, gi.canonical_name as guest_name, gi.verified_email as guest_email
              FROM replies r
-             JOIN guest_identities gi ON r.guest_identity_id = gi.id
+             JOIN identities gi ON r.identity_id = gi.id
              WHERE r.blurt_id = :blurt_id
              ORDER BY r.created_at ASC
              LIMIT :per_page OFFSET :offset",
@@ -93,7 +93,7 @@ class Reply {
         return $this->db->queryOne(
             "SELECT r.*, gi.canonical_name as guest_name, gi.verified_email as guest_email
              FROM replies r
-             JOIN guest_identities gi ON r.guest_identity_id = gi.id
+             JOIN identities gi ON r.identity_id = gi.id
              WHERE r.id = :id",
             [':id' => $id]
         );
@@ -128,11 +128,11 @@ class Reply {
      */
     public function isOwner($replyId, $guestIdentityId) {
         $reply = $this->db->queryOne(
-            "SELECT guest_identity_id FROM replies WHERE id = :reply_id",
+            "SELECT identity_id FROM replies WHERE id = :reply_id",
             [':reply_id' => $replyId]
         );
 
-        return $reply && $reply['guest_identity_id'] == $guestIdentityId;
+        return $reply && $reply['identity_id'] == $guestIdentityId;
     }
 
     /**
@@ -153,7 +153,7 @@ class Reply {
         return $this->db->query(
             "SELECT r.*, gi.canonical_name as guest_name, gi.verified_email as guest_email, b.content as blurt_content
              FROM replies r
-             JOIN guest_identities gi ON r.guest_identity_id = gi.id
+             JOIN identities gi ON r.identity_id = gi.id
              JOIN blurts b ON r.blurt_id = b.id
              ORDER BY r.created_at DESC
              LIMIT :limit",
@@ -171,10 +171,10 @@ class Reply {
             "SELECT r.*, b.content as blurt_content
              FROM replies r
              JOIN blurts b ON r.blurt_id = b.id
-             WHERE r.guest_identity_id = :guest_identity_id
+             WHERE r.identity_id = :identity_id
              ORDER BY r.created_at DESC
              LIMIT :per_page OFFSET :offset",
-            [':guest_identity_id' => $guestIdentityId, ':per_page' => $perPage, ':offset' => $offset]
+            [':identity_id' => $guestIdentityId, ':per_page' => $perPage, ':offset' => $offset]
         );
     }
 

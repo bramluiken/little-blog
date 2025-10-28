@@ -13,7 +13,7 @@ class MessageController {
 
     public function __construct() {
         $this->messageModel = new Message();
-        $this->auth = Auth::getInstance();
+        $this->auth = null;
         $this->email = new Email();
         $this->template = new Template();
     }
@@ -22,7 +22,7 @@ class MessageController {
      * Show admin inbox (all conversations)
      */
     public function inbox($params) {
-        $this->auth->requireAuth();
+        $thisAdminAuth::requireAdminAuth();
 
         $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
         $conversations = $this->messageModel->getAllConversations($page);
@@ -35,7 +35,7 @@ class MessageController {
                 'unreadCount' => $unreadCount,
                 'currentPage' => $page,
                 'isLoggedIn' => true,
-                'username' => $this->auth->getUsername()
+                'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? ""
             ]);
 
         echo $this->template->render('messages/inbox');
@@ -45,7 +45,7 @@ class MessageController {
      * Show conversation with a specific guest
      */
     public function conversation($params) {
-        $this->auth->requireAuth();
+        $thisAdminAuth::requireAdminAuth();
 
         $guestId = $params['guestId'] ?? null;
 
@@ -66,7 +66,7 @@ class MessageController {
                 'messages' => $messages,
                 'guestId' => $guestId,
                 'isLoggedIn' => true,
-                'username' => $this->auth->getUsername(),
+                'username' => $thisAdminAuth::getAdminIdentity()["canonical_name"] ?? "",
                 'csrfToken' => $this->auth->generateCsrfToken()
             ]);
 
@@ -122,7 +122,7 @@ class MessageController {
      * Send a reply from admin to guest
      */
     public function sendFromAdmin($params) {
-        $this->auth->requireAuth();
+        $thisAdminAuth::requireAdminAuth();
 
         // Verify CSRF token
         $csrfToken = $_POST['csrf_token'] ?? '';

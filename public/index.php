@@ -84,10 +84,25 @@ $router = new Router();
 $router->get('/', 'BlurtController@index');
 $router->get('', 'BlurtController@index');
 
-// Authentication routes
-$router->get('/login', 'AuthController@showLogin');
-$router->post('/login', 'AuthController@login');
+// Admin authentication routes (device-based, email verification)
+$router->get('/admin/auth', 'AuthController@showAdminAuth');
+$router->post('/admin/authenticate', 'AuthController@authenticateAdmin');
+$router->get('/admin/verify', 'AuthController@verifyAdmin');
 $router->get('/logout', 'AuthController@logout');
+
+// Admin management routes
+$router->get('/admin/manage', 'AdminController@showManagement');
+$router->get('/admin/create', 'AdminController@showCreateAdmin');
+$router->post('/admin/create', 'AdminController@createAdmin');
+$router->get('/admin/devices', 'AdminController@showDevices');
+$router->post('/admin/revoke/:id', 'AdminController@revokeAdmin');
+$router->post('/admin/delete/:id', 'AdminController@deleteAdmin');
+$router->post('/admin/devices/revoke/:id', 'AdminController@revokeDevice');
+
+// Installer routes (first-time setup)
+$router->get('/install', 'InstallerController@showInstaller');
+$router->post('/install', 'InstallerController@install');
+$router->get('/api/install/status', 'InstallerController@checkStatus');
 
 // Language routes
 $router->post('/set-language', 'LanguageController@setLanguage');

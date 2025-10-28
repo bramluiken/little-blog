@@ -174,6 +174,39 @@ class Email {
     }
 
     /**
+     * Send admin verification email
+     * Admin devices must always verify for security
+     */
+    public function sendAdminVerification($admin, $verificationToken) {
+        $subject = 'Verify your admin device for ' . $this->fromName;
+
+        $htmlBody = $this->renderTemplate('admin-verification', [
+            'guest_name' => htmlspecialchars($admin['name']),
+            'email' => htmlspecialchars($admin['email']),
+            'verification_url' => $this->url('/admin/verify?token=' . $verificationToken . '&device_token=' . urlencode($admin['token'])),
+            'shared_verification_url' => $this->url('/admin/verify?token=' . $verificationToken)
+        ]);
+
+        return $this->send($admin['email'], $subject, $htmlBody);
+    }
+
+    /**
+     * Send new admin invitation email
+     * Sent when an existing admin creates a new admin account
+     */
+    public function sendNewAdminInvite($admin, $verificationToken) {
+        $subject = 'Admin Invitation for ' . $this->fromName;
+
+        $htmlBody = $this->renderTemplate('new-admin-invite', [
+            'guest_name' => htmlspecialchars($admin['name']),
+            'email' => htmlspecialchars($admin['email']),
+            'verification_url' => $this->url('/admin/verify?token=' . $verificationToken)
+        ]);
+
+        return $this->send($admin['email'], $subject, $htmlBody);
+    }
+
+    /**
      * Render email template
      */
     private function renderTemplate($template, $data) {
