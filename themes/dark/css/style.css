@@ -1,0 +1,204 @@
+/**
+ * Dark Theme Override for Little Blog
+ *
+ * This theme demonstrates how to override the default theme.
+ * It loads AFTER the core CSS, so you only need to override what changes.
+ */
+
+/* ===== Dark Theme CSS Variables ===== */
+:root {
+    /* Primary colors */
+    --color-primary: #60a5fa;
+    --color-primary-dark: #3b82f6;
+    --color-secondary: #94a3b8;
+
+    /* Dark backgrounds */
+    --color-background: #0f172a;
+    --color-surface: #1e293b;
+    --color-border: #334155;
+
+    /* Text colors */
+    --color-text: #f1f5f9;
+    --color-text-light: #94a3b8;
+
+    /* Status colors */
+    --color-success: #34d399;
+    --color-error: #f87171;
+    --color-warning: #fbbf24;
+
+    /* Shadows adjusted for dark theme */
+    --box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 1px 2px 0 rgba(0, 0, 0, 0.2);
+    --box-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+}
+
+/* ===== Dark Theme Specific Overrides ===== */
+
+body {
+    background-color: var(--color-background);
+    color: var(--color-text);
+}
+
+/* Cards and surfaces */
+.blurt-card,
+.reply-item,
+.reply-form-container,
+.compact-reply-form {
+    background-color: var(--color-surface);
+    border-color: var(--color-border);
+}
+
+.blurt-card:hover {
+    box-shadow: var(--box-shadow-lg);
+}
+
+/* Forms */
+.form-input,
+.form-textarea {
+    background-color: var(--color-background);
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+.form-input:focus,
+.form-textarea:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+}
+
+/* Buttons */
+.btn-secondary {
+    background-color: #475569;
+    color: var(--color-text);
+}
+
+.btn-secondary:hover {
+    background-color: #64748b;
+}
+
+/* Messages */
+.message-success {
+    background-color: #064e3b;
+    color: #a7f3d0;
+    border-color: #10b981;
+}
+
+.message-error {
+    background-color: #7f1d1d;
+    color: #fca5a5;
+    border-color: #ef4444;
+}
+
+.message-info {
+    background-color: #1e3a8a;
+    color: #93c5fd;
+    border-color: #3b82f6;
+}
+
+/* Guest info badge */
+.guest-info {
+    background-color: var(--color-background);
+    border-left-color: var(--color-primary);
+}
+
+/* Verification notice */
+.verification-notice {
+    background-color: #064e3b;
+    border-color: #10b981;
+}
+
+.verification-notice h4,
+.verification-notice h3 {
+    color: #a7f3d0;
+}
+
+/* Reply form messages */
+.form-message.message-success {
+    background-color: #064e3b;
+    color: #a7f3d0;
+    border-color: #10b981;
+}
+
+.form-message.message-error {
+    background-color: #7f1d1d;
+    color: #fca5a5;
+    border-color: #ef4444;
+}
+
+/* Empty state */
+.empty-state {
+    color: var(--color-text-light);
+}
+
+/* Pagination */
+.pagination a,
+.pagination span {
+    background-color: var(--color-surface);
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+.pagination a:hover {
+    background-color: var(--color-background);
+}
+
+.pagination .active {
+    background-color: var(--color-primary);
+    color: var(--color-background);
+    border-color: var(--color-primary);
+}
+
+/* Links */
+a {
+    color: var(--color-primary);
+}
+
+a:hover {
+    color: var(--color-primary-dark);
+}
+
+/* Header */
+.site-header {
+    background-color: var(--color-surface);
+    border-bottom-color: var(--color-border);
+}
+
+.site-title a {
+    color: var(--color-text);
+}
+
+/* Footer */
+.site-footer {
+    border-top-color: var(--color-border);
+}
+
+/* Conversation items (for messages) */
+.conversation-item {
+    background-color: var(--color-surface);
+    border-color: var(--color-border);
+}
+
+.conversation-item.unread {
+    background-color: #1e3a8a;
+    border-left-color: var(--color-primary);
+}
+
+.message-item.from-guest {
+    background-color: var(--color-surface);
+    border-left-color: var(--color-secondary);
+}
+
+.message-item.from-admin {
+    background-color: #1e3a8a;
+    border-left-color: var(--color-primary);
+}
+
+/* Info box */
+.info-box {
+    background-color: var(--color-surface);
+    border-left-color: var(--color-primary);
+}
+
+/* No replies message */
+.no-replies {
+    color: var(--color-text-light);
+}

@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= isset($pageTitle) ? $this->escape($pageTitle) . ' - ' : '' ?>Little Blog</title>
     <meta name="description" content="<?= isset($pageDescription) ? $this->escape($pageDescription) : 'A simple microblogging platform for sharing your thoughts.' ?>">
-    <link rel="stylesheet" href="/css/style.css">
+
+    <!-- Theme Styles -->
+    <?php foreach ($this->getThemeStyles() as $styleUrl): ?>
+    <link rel="stylesheet" href="<?= $styleUrl ?>">
+    <?php endforeach; ?>
 </head>
 <body>
     <?php $this->partial('header'); ?>
@@ -28,6 +32,9 @@
 
     <?php $this->partial('footer'); ?>
 
-    <script src="/js/app.js"></script>
+    <!-- Theme Scripts -->
+    <?php foreach ($this->getThemeScripts() as $scriptUrl): ?>
+    <script src="<?= $scriptUrl ?>"></script>
+    <?php endforeach; ?>
 </body>
 </html>

@@ -1,0 +1,12 @@
+{
+    "name": "dark",
+    "display_name": "Dark Theme",
+    "version": "1.0.0",
+    "author": "Little Blog",
+    "description": "A modern dark theme with improved readability",
+    "settings": {
+        "color_scheme": "dark",
+        "font_family": "system-ui",
+        "customizable": true
+    }
+}

@@ -213,4 +213,102 @@ class Template {
     public function asset($path) {
         return $this->url('assets/' . ltrim($path, '/'));
     }
+
+    /**
+     * Get theme asset URL (CSS, JS, images, etc.)
+     * Falls back to core asset if theme asset doesn't exist
+     */
+    public function themeAsset($type, $filename) {
+        $themeAssetPath = '/themes/' . $this->currentTheme . '/' . $type . '/' . ltrim($filename, '/');
+        $coreAssetPath = '/' . $type . '/' . ltrim($filename, '/');
+
+        // Check if theme asset exists
+        $themeFile = __DIR__ . '/../../' . $themeAssetPath;
+
+        if (file_exists($themeFile)) {
+            return $this->url($themeAssetPath);
+        }
+
+        // Fallback to core asset
+        return $this->url($coreAssetPath);
+    }
+
+    /**
+     * Get all CSS files for the current theme
+     * Returns array of CSS file URLs in load order
+     */
+    public function getThemeStyles() {
+        $styles = [];
+
+        // Core styles first
+        $coreStylePath = __DIR__ . '/../../public/css/style.css';
+        if (file_exists($coreStylePath)) {
+            $styles[] = $this->url('/css/style.css');
+        }
+
+        // Theme override styles
+        $themeStylePath = __DIR__ . '/../../themes/' . $this->currentTheme . '/css/style.css';
+        if (file_exists($themeStylePath)) {
+            $styles[] = $this->url('/themes/' . $this->currentTheme . '/css/style.css');
+        }
+
+        return $styles;
+    }
+
+    /**
+     * Get all JavaScript files for the current theme
+     * Returns array of JS file URLs in load order
+     * Core scripts are always loaded first, then optional theme scripts
+     */
+    public function getThemeScripts() {
+        $scripts = [];
+
+        // Core scripts - ALWAYS load these from public/js/
+        $coreScripts = [
+            'app.js',
+            'reply-form.js'
+        ];
+
+        foreach ($coreScripts as $script) {
+            $corePath = __DIR__ . '/../../public/js/' . $script;
+            if (file_exists($corePath)) {
+                $scripts[] = $this->url('/js/' . $script);
+            }
+        }
+
+        // Theme-specific additional scripts (optional)
+        // These are for theme enhancements, not replacements
+        $themeJsDir = __DIR__ . '/../../themes/' . $this->currentTheme . '/js/';
+        if (is_dir($themeJsDir)) {
+            $themeScripts = glob($themeJsDir . '*.js');
+            foreach ($themeScripts as $scriptPath) {
+                $filename = basename($scriptPath);
+                $scripts[] = $this->url('/themes/' . $this->currentTheme . '/js/' . $filename);
+            }
+        }
+
+        return $scripts;
+    }
+
+    /**
+     * Check if current theme has a specific asset
+     */
+    public function hasThemeAsset($type, $filename) {
+        $themeFile = __DIR__ . '/../../themes/' . $this->currentTheme . '/' . $type . '/' . ltrim($filename, '/');
+        return file_exists($themeFile);
+    }
+
+    /**
+     * Get theme metadata
+     */
+    public function getThemeMetadata() {
+        $themeJsonPath = __DIR__ . '/../../themes/' . $this->currentTheme . '/theme.json';
+
+        if (file_exists($themeJsonPath)) {
+            $json = file_get_contents($themeJsonPath);
+            return json_decode($json, true);
+        }
+
+        return null;
+    }
 }
