@@ -9,11 +9,27 @@
 
 header('Content-Type: application/json');
 
+// Note: BASE_PATH is already defined in index.php
+
 require_once __DIR__ . '/../core/Database.php';
 require_once __DIR__ . '/../core/JWT.php';
+require_once __DIR__ . '/../core/RateLimit.php';
 require_once __DIR__ . '/../models/Guest.php';
 require_once __DIR__ . '/../models/Message.php';
 require_once __DIR__ . '/../core/Email.php';
+
+$rateLimit = new RateLimit();
+$clientIp = RateLimit::getClientIp();
+
+if (!$rateLimit->check('message_submit', $clientIp, 3, 60)) {
+    http_response_code(429);
+    $resetTime = $rateLimit->getResetTime('message_submit', $clientIp, 60);
+    echo json_encode([
+        'success' => false,
+        'message' => 'Too many attempts. Please try again in ' . ceil($resetTime / 60) . ' minute(s).'
+    ]);
+    exit;
+}
 
 // Get JSON input
 $input = file_get_contents('php://input');
@@ -66,12 +82,28 @@ try {
         }
 
         // Create new guest
-        $guestData = $guestModel->createOrGet($name, $email);
-        $guestId = $guestData['id'];
-        $guestName = $name;
+        try {
+            $guestData = $guestModel->createOrGet($name, $email);
+            $guestId = $guestData['id'];
+            $guestName = $name;
 
-        // Send auth link email
-        $emailService->sendGuestAuthLink($guestData, $guestData['token']);
+            // Send auth link email
+            $emailService->sendGuestAuthLink($guestData, $guestData['token']);
+        } catch (PDOException $e) {
+            // Handle race condition - guest was created between our check and insert
+            if (strpos($e->getMessage(), 'duplicate key') !== false || strpos($e->getMessage(), '23505') !== false) {
+                $existingGuest = $guestModel->getByEmail($email);
+                if ($existingGuest) {
+                    $guestId = $existingGuest['id'];
+                    $guestName = $existingGuest['name'];
+                    // Don't send auth email for existing guest in race condition
+                } else {
+                    throw $e;
+                }
+            } else {
+                throw $e;
+            }
+        }
     }
 
     // Create the message

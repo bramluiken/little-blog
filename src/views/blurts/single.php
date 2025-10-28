@@ -45,54 +45,17 @@ $pageTitle = 'Blurt by ' . $this->escape($blurt['username']);
         <!-- Seamless Reply Form -->
         <div class="reply-form-container">
             <h4>Leave a Reply</h4>
-            <form id="reply-form" class="reply-form" data-blurt-id="<?= $blurt['id'] ?>">
+            <form
+                id="reply-form"
+                class="reply-form"
+                data-blurt-id="<?= $blurt['id'] ?>"
                 <?php if (isset($guest) && $guest): ?>
-                    <!-- Already authenticated -->
-                    <input type="hidden" id="guest-email" value="<?= $this->escape($guest['email']) ?>">
-                    <input type="hidden" id="guest-name" value="<?= $this->escape($guest['name']) ?>">
-                    <p class="guest-info">Replying as <strong><?= $this->escape($guest['name']) ?></strong></p>
-
-                    <!-- Reply content (for authenticated guests) -->
-                    <div class="form-group">
-                        <textarea
-                            name="content"
-                            id="reply-content"
-                            class="form-textarea"
-                            placeholder="Write your reply..."
-                            rows="4"
-                            required
-                            autofocus
-                        ></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Post Reply</button>
-                <?php else: ?>
-                    <!-- Reply content (shown first - guests can start typing immediately) -->
-                    <div class="form-group">
-                        <textarea
-                            name="content"
-                            id="reply-content"
-                            class="form-textarea"
-                            placeholder="Start typing your reply..."
-                            rows="4"
-                            required
-                            autofocus
-                        ></textarea>
-                    </div>
-
-                    <!-- Email field (shown after user starts typing) -->
-                    <div class="form-group" id="reply-email-field" style="display: none;">
-                        <label for="guest-email" class="form-label">Your Email</label>
-                        <input type="email" id="guest-email" name="email" class="form-input" required placeholder="you@example.com">
-                    </div>
-
-                    <!-- Name field (shown only for new emails) -->
-                    <div class="form-group" id="reply-name-field" style="display: none;">
-                        <label for="guest-name" class="form-label">Your Name</label>
-                        <input type="text" id="guest-name" name="name" class="form-input" placeholder="Your name">
-                    </div>
-
-                    <button type="submit" class="btn btn-primary" id="reply-submit-btn" style="display: none;">Post Reply</button>
+                    data-guest-email="<?= $this->escape($guest['email']) ?>"
+                    data-guest-name="<?= $this->escape($guest['name']) ?>"
+                    data-guest-token="<?= $this->escape($guestToken) ?>"
                 <?php endif; ?>
+            >
+                <!-- Form will be rendered by reply-form.js module -->
             </form>
         </div>
 
@@ -108,3 +71,6 @@ $pageTitle = 'Blurt by ' . $this->escape($blurt['username']);
         </div>
     </div>
 </div>
+
+<!-- Include reply form module -->
+<script src="/js/reply-form.js"></script>
