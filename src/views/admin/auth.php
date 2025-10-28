@@ -1,13 +1,13 @@
 <?php
-$pageTitle = 'Admin Login';
+$pageTitle = $this->trans('admin_auth.login_title');
 ?>
 
 <div class="admin-auth-page">
-    <h2>Admin Login</h2>
+    <h2><?= $this->trans('admin_auth.login_title') ?></h2>
 
     <?php if (isset($installed) && $installed): ?>
         <div class="message message-success">
-            <strong>Installation Complete!</strong> Enter your admin email below to receive a verification link.
+            <strong><?= $this->trans('admin_auth.install_complete') ?></strong> <?= $this->trans('admin_auth.install_complete_msg') ?>
         </div>
     <?php endif; ?>
 
@@ -15,44 +15,44 @@ $pageTitle = 'Admin Login';
         <div class="message message-error"><?= htmlspecialchars($error) ?></div>
     <?php endif; ?>
 
-    <p>Enter your admin email address to receive a device verification link.</p>
+    <p><?= $this->trans('admin_auth.enter_email_msg') ?></p>
 
     <form id="admin-auth-form" class="admin-auth-form">
         <div class="form-group">
-            <label for="email" class="form-label">Admin Email</label>
+            <label for="email" class="form-label"><?= $this->trans('admin_auth.email_label') ?></label>
             <input
                 type="email"
                 id="email"
                 name="email"
                 class="form-input"
                 required
-                placeholder="admin@example.com"
+                placeholder="<?= $this->trans('admin_auth.email_placeholder') ?>"
                 autocomplete="email"
             >
-            <p class="form-hint">You will receive a verification link via email to authenticate this device.</p>
+            <p class="form-hint"><?= $this->trans('admin_auth.hint_verification') ?></p>
         </div>
 
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Send Verification Link</button>
+            <button type="submit" class="btn btn-primary"><?= $this->trans('admin_auth.send_link_button') ?></button>
         </div>
 
         <div id="auth-message" class="mt-1"></div>
     </form>
 
     <div class="info-box mt-2">
-        <h3>Device-Based Admin Authentication</h3>
-        <p><strong>Security:</strong> Admin devices must always verify via email for security.</p>
+        <h3><?= $this->trans('admin_auth.device_auth_title') ?></h3>
+        <p><strong><?= $this->trans('common.security') ?>:</strong> <?= $this->trans('admin_auth.security_note') ?></p>
         <ul style="margin-left: 1.5rem; font-size: 0.9rem;">
-            <li><strong>One-time per device:</strong> Authenticate once, device remembers forever</li>
-            <li><strong>Email verification required:</strong> All admin devices must verify for security</li>
-            <li><strong>Multi-device support:</strong> Use the same verification link on multiple devices</li>
-            <li><strong>No passwords:</strong> Passwordless authentication via email</li>
+            <li><?= $this->trans('admin_auth.feature_onetime') ?></li>
+            <li><?= $this->trans('admin_auth.feature_required') ?></li>
+            <li><?= $this->trans('admin_auth.feature_multidevice') ?></li>
+            <li><?= $this->trans('admin_auth.feature_nopassword') ?></li>
         </ul>
     </div>
 
     <p class="mt-2" style="text-align: center;">
-        <a href="/guest/auth">Guest Login</a> |
-        <a href="/">Back to Home</a>
+        <a href="/guest/auth"><?= $this->trans('admin_auth.guest_login_link') ?></a> |
+        <a href="/"><?= $this->trans('admin_auth.back_home_link') ?></a>
     </p>
 </div>
 
@@ -93,7 +93,7 @@ document.getElementById('admin-auth-form').addEventListener('submit', async func
     const email = form.email.value;
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Sending...';
+    submitBtn.textContent = '<?= $this->trans('admin_auth.sending_button') ?>';
     messageDiv.innerHTML = '';
 
     try {
@@ -116,7 +116,7 @@ document.getElementById('admin-auth-form').addEventListener('submit', async func
             messageDiv.innerHTML = '<div class="message message-success">' + data.message + '</div>';
 
             if (data.requires_verification) {
-                messageDiv.innerHTML += '<div class="message message-warning"><strong>Verification Required:</strong> Check your email to verify this admin device before accessing admin features.</div>';
+                messageDiv.innerHTML += '<div class="message message-warning"><strong><?= $this->trans('admin_auth.verification_required') ?>:</strong> <?= $this->trans('admin_auth.check_email_verify') ?></div>';
             }
 
             form.reset();
@@ -124,10 +124,10 @@ document.getElementById('admin-auth-form').addEventListener('submit', async func
             messageDiv.innerHTML = '<div class="message message-error">' + data.message + '</div>';
         }
     } catch (error) {
-        messageDiv.innerHTML = '<div class="message message-error">An error occurred. Please try again.</div>';
+        messageDiv.innerHTML = '<div class="message message-error"><?= $this->trans('admin_auth.error_occurred') ?></div>';
     } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Send Verification Link';
+        submitBtn.textContent = '<?= $this->trans('admin_auth.send_link_button') ?>';
     }
 });
 </script>
