@@ -1,15 +1,15 @@
 <?php
-$pageTitle = 'Login';
+$pageTitle = $this->trans('auth.login');
 ?>
 
 <div class="login-page">
-    <h2>Login</h2>
+    <h2><?= $this->trans('auth.login') ?></h2>
 
     <form method="POST" action="/login">
         <input type="hidden" name="csrf_token" value="<?= $this->escape($csrfToken) ?>">
 
         <div class="form-group">
-            <label for="username" class="form-label">Username</label>
+            <label for="username" class="form-label"><?= $this->trans('auth.username') ?></label>
             <input
                 type="text"
                 id="username"
@@ -21,7 +21,7 @@ $pageTitle = 'Login';
         </div>
 
         <div class="form-group">
-            <label for="password" class="form-label">Password</label>
+            <label for="password" class="form-label"><?= $this->trans('auth.password') ?></label>
             <input
                 type="password"
                 id="password"
@@ -32,7 +32,7 @@ $pageTitle = 'Login';
         </div>
 
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Login</button>
+            <button type="submit" class="btn btn-primary"><?= $this->trans('auth.login_button') ?></button>
         </div>
     </form>
 </div>

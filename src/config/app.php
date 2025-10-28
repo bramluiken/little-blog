@@ -18,6 +18,14 @@ define('APP_NAME', 'Little Blog');
 define('APP_URL', getenv('APP_URL') ?: 'http://localhost');
 define('APP_ENV', getenv('APP_ENV') ?: 'development');
 
+// Internationalization settings
+define('DEFAULT_LOCALE', 'en');
+define('AVAILABLE_LOCALES', ['en', 'nl']);
+define('LOCALE_NAMES', [
+    'en' => 'English',
+    'nl' => 'Nederlands'
+]);
+
 // Error reporting based on environment
 if (APP_ENV === 'production') {
     error_reporting(E_ALL);

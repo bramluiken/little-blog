@@ -11,10 +11,24 @@ class Template {
     private $currentTheme;
     private $data = [];
     private $layout = null;
+    private $language;
 
     public function __construct() {
         $this->viewsPath = __DIR__ . '/../views';
         $this->loadActiveTheme();
+        $this->initializeLanguage();
+    }
+
+    /**
+     * Initialize Language support
+     */
+    private function initializeLanguage() {
+        $this->language = \Core\Language::getInstance(DEFAULT_LOCALE);
+
+        // Set locale from session or use default
+        if (isset($_SESSION['locale']) && in_array($_SESSION['locale'], AVAILABLE_LOCALES)) {
+            $this->language->setLocale($_SESSION['locale']);
+        }
     }
 
     /**
@@ -157,45 +171,59 @@ class Template {
 
     /**
      * Get relative time (e.g., "2 hours ago")
+     * Now uses Language for translations
      */
     public function timeAgo($timestamp) {
         if (is_string($timestamp)) {
             $timestamp = strtotime($timestamp);
         }
 
-        $diff = time() - $timestamp;
+        $dateTime = new \DateTime();
+        $dateTime->setTimestamp($timestamp);
 
-        if ($diff < 60) {
-            return $diff . ' second' . ($diff !== 1 ? 's' : '') . ' ago';
-        }
+        return $this->language->relativeTime($dateTime);
+    }
 
-        $diff = round($diff / 60);
-        if ($diff < 60) {
-            return $diff . ' minute' . ($diff !== 1 ? 's' : '') . ' ago';
-        }
+    /**
+     * Translate a key
+     */
+    public function trans($key, $params = []) {
+        return $this->language->trans($key, $params);
+    }
 
-        $diff = round($diff / 60);
-        if ($diff < 24) {
-            return $diff . ' hour' . ($diff !== 1 ? 's' : '') . ' ago';
-        }
+    /**
+     * Translate with plural support
+     */
+    public function transChoice($key, $count, $params = []) {
+        return $this->language->transChoice($key, $count, $params);
+    }
 
-        $diff = round($diff / 24);
-        if ($diff < 7) {
-            return $diff . ' day' . ($diff !== 1 ? 's' : '') . ' ago';
-        }
+    /**
+     * Alias for trans (shorthand)
+     */
+    public function __($key, $params = []) {
+        return $this->trans($key, $params);
+    }
 
-        if ($diff < 30) {
-            $diff = round($diff / 7);
-            return $diff . ' week' . ($diff !== 1 ? 's' : '') . ' ago';
-        }
+    /**
+     * Get current locale
+     */
+    public function getLocale() {
+        return $this->language->getLocale();
+    }
 
-        if ($diff < 365) {
-            $diff = round($diff / 30);
-            return $diff . ' month' . ($diff !== 1 ? 's' : '') . ' ago';
-        }
+    /**
+     * Get available locales
+     */
+    public function getAvailableLocales() {
+        return AVAILABLE_LOCALES;
+    }
 
-        $diff = round($diff / 365);
-        return $diff . ' year' . ($diff !== 1 ? 's' : '') . ' ago';
+    /**
+     * Get locale names
+     */
+    public function getLocaleNames() {
+        return LOCALE_NAMES;
     }
 
     /**

@@ -1,21 +1,21 @@
 <?php
-$pageTitle = 'Home';
+$pageTitle = $this->trans('nav.home');
 ?>
 
 <div class="feed-header">
-    <h2>Recent Blurts</h2>
+    <h2><?= $this->trans('blurt.recent_blurts') ?></h2>
     <?php if (isset($isLoggedIn) && $isLoggedIn): ?>
-        <a href="/blurts/create" class="btn btn-primary">Post a Blurt</a>
+        <a href="/blurts/create" class="btn btn-primary"><?= $this->trans('blurt.post_blurt') ?></a>
     <?php endif; ?>
 </div>
 
 <?php if (empty($blurts)): ?>
     <div class="empty-state">
         <div class="empty-state-icon">📝</div>
-        <h3>No blurts yet</h3>
-        <p>Be the first to share your thoughts!</p>
+        <h3><?= $this->trans('blurt.no_blurts') ?></h3>
+        <p><?= $this->trans('blurt.be_first') ?></p>
         <?php if (isset($isLoggedIn) && $isLoggedIn): ?>
-            <a href="/blurts/create" class="btn btn-primary mt-1">Post Your First Blurt</a>
+            <a href="/blurts/create" class="btn btn-primary mt-1"><?= $this->trans('blurt.post_first') ?></a>
         <?php endif; ?>
     </div>
 <?php else: ?>
@@ -36,7 +36,7 @@ $pageTitle = 'Home';
     <?php if (isset($totalPages) && $totalPages > 1): ?>
         <div class="pagination">
             <?php if ($currentPage > 1): ?>
-                <a href="?page=<?= $currentPage - 1 ?>">&laquo; Previous</a>
+                <a href="?page=<?= $currentPage - 1 ?>">&laquo; <?= $this->trans('pagination.previous') ?></a>
             <?php endif; ?>
 
             <?php for ($i = 1; $i <= $totalPages; $i++): ?>
@@ -48,7 +48,7 @@ $pageTitle = 'Home';
             <?php endfor; ?>
 
             <?php if ($currentPage < $totalPages): ?>
-                <a href="?page=<?= $currentPage + 1 ?>">Next &raquo;</a>
+                <a href="?page=<?= $currentPage + 1 ?>"><?= $this->trans('pagination.next') ?> &raquo;</a>
             <?php endif; ?>
         </div>
     <?php endif; ?>

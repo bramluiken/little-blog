@@ -41,7 +41,7 @@ const LittleBlog = {
         const deleteButtons = document.querySelectorAll('.delete-blurt-btn');
         deleteButtons.forEach(button => {
             button.addEventListener('click', function(e) {
-                if (!confirm('Are you sure you want to delete this blurt? This action cannot be undone.')) {
+                if (!confirm(language.trans('blurt.delete_confirm'))) {
                     e.preventDefault();
                 }
             });
@@ -81,7 +81,7 @@ const LittleBlog = {
         // Disable submit button to prevent double submission
         if (submitButton) {
             submitButton.disabled = true;
-            submitButton.textContent = 'Posting...';
+            submitButton.textContent = language.trans('blurt.posting');
         }
     },
 

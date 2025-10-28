@@ -1,48 +1,48 @@
 <?php
-$pageTitle = 'Guest Access';
+$pageTitle = $this->trans('guest.auth_title');
 ?>
 
 <div class="guest-auth-page">
-    <h2>Guest Access</h2>
+    <h2><?= $this->trans('guest.auth_title') ?></h2>
 
-    <p>Enter your name and email to get started. We'll send you a secure login link.</p>
+    <p><?= $this->trans('auth.passwordless_info') ?></p>
 
     <form id="guest-auth-form" class="guest-auth-form">
         <div class="form-group">
-            <label for="name" class="form-label">Your Name</label>
+            <label for="name" class="form-label"><?= $this->trans('guest.name_label') ?></label>
             <input
                 type="text"
                 id="name"
                 name="name"
                 class="form-input"
                 required
-                placeholder="John Doe"
+                placeholder="<?= $this->trans('guest.name_placeholder') ?>"
             >
         </div>
 
         <div class="form-group">
-            <label for="email" class="form-label">Your Email</label>
+            <label for="email" class="form-label"><?= $this->trans('guest.email_label') ?></label>
             <input
                 type="email"
                 id="email"
                 name="email"
                 class="form-input"
                 required
-                placeholder="you@example.com"
+                placeholder="<?= $this->trans('guest.email_placeholder') ?>"
             >
-            <p class="form-hint">We'll never share your email. No password required!</p>
+            <p class="form-hint"><?= $this->trans('auth.passwordless_info') ?></p>
         </div>
 
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Get Login Link</button>
+            <button type="submit" class="btn btn-primary"><?= $this->trans('guest.submit_button') ?></button>
         </div>
 
         <div id="auth-message" class="mt-1"></div>
     </form>
 
     <div class="info-box mt-2">
-        <h3>Why no password?</h3>
-        <p>We use passwordless authentication with JWT tokens. Simply enter your email, and we'll send you a secure link to access the site. Your identity is verified through your email.</p>
+        <h3><?= $this->trans('auth.why_no_password') ?></h3>
+        <p><?= $this->trans('auth.passwordless_info') ?></p>
     </div>
 </div>
 
@@ -58,7 +58,7 @@ document.getElementById('guest-auth-form').addEventListener('submit', async func
     const email = form.email.value;
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Sending...';
+    submitBtn.textContent = '<?= $this->trans('form.loading') ?>';
     messageDiv.innerHTML = '';
 
     try {
@@ -79,10 +79,10 @@ document.getElementById('guest-auth-form').addEventListener('submit', async func
             messageDiv.innerHTML = '<div class="message message-error">' + data.message + '</div>';
         }
     } catch (error) {
-        messageDiv.innerHTML = '<div class="message message-error">An error occurred. Please try again.</div>';
+        messageDiv.innerHTML = '<div class="message message-error"><?= $this->trans('error.general') ?></div>';
     } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Get Login Link';
+        submitBtn.textContent = '<?= $this->trans('guest.submit_button') ?>';
     }
 });
 </script>
