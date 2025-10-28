@@ -14,6 +14,7 @@ const LittleBlog = {
         this.setupDeleteConfirmation();
         this.setupAutoExpand();
         this.setupReplySystem();
+        this.setupCollapsibleReplies();
     },
 
     /**
@@ -530,6 +531,66 @@ const LittleBlog = {
      */
     clearGuestToken() {
         localStorage.removeItem('guest_token');
+    },
+
+    /**
+     * Setup collapsible replies for single-page feed
+     */
+    setupCollapsibleReplies() {
+        // Get all toggle buttons
+        const toggleButtons = document.querySelectorAll('.toggle-replies-btn');
+
+        toggleButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                e.preventDefault();
+                const blurtId = button.dataset.blurtId;
+                const repliesContainer = document.getElementById(`replies-${blurtId}`);
+                const toggleIcon = button.querySelector('.toggle-icon');
+
+                if (repliesContainer.style.display === 'none') {
+                    // Show replies
+                    repliesContainer.style.display = 'block';
+                    button.classList.add('expanded');
+
+                    // Initialize reply form for this blurt if not already initialized
+                    this.initializeReplyFormForBlurt(blurtId);
+                } else {
+                    // Hide replies
+                    repliesContainer.style.display = 'none';
+                    button.classList.remove('expanded');
+                }
+            });
+        });
+    },
+
+    /**
+     * Initialize reply form for a specific blurt
+     */
+    initializeReplyFormForBlurt(blurtId) {
+        const formElement = document.querySelector(`.reply-form-inline[data-blurt-id="${blurtId}"]`);
+
+        if (!formElement || formElement.dataset.initialized === 'true') {
+            return; // Already initialized
+        }
+
+        // Mark as initialized
+        formElement.dataset.initialized = 'true';
+
+        // Get guest data from any form (global auth)
+        const guestToken = this.getGuestToken();
+        const guestEmail = formElement.dataset.guestEmail;
+        const guestName = formElement.dataset.guestName;
+
+        const guestData = (guestEmail && guestName) ? {
+            email: guestEmail,
+            name: guestName,
+            token: guestToken
+        } : null;
+
+        // Initialize the form using ReplyForm module
+        if (typeof ReplyForm !== 'undefined') {
+            ReplyForm.init(formElement, blurtId, guestData);
+        }
     }
 };
 

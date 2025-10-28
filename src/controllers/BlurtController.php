@@ -27,6 +27,16 @@ class BlurtController {
         $totalBlurts = $this->blurtModel->getTotalCount();
         $totalPages = ceil($totalBlurts / $perPage);
 
+        // Get reply counts and replies for each blurt
+        $replyModel = new Reply();
+        foreach ($blurts as &$blurt) {
+            $blurt['reply_count'] = $replyModel->countByBlurtId($blurt['id']);
+            $blurt['replies'] = $replyModel->getByBlurtId($blurt['id']);
+        }
+
+        // Check if current user is a guest
+        $guest = GuestController::getCurrentGuest();
+
         $this->template
             ->setLayout('main')
             ->with([
@@ -34,7 +44,9 @@ class BlurtController {
                 'currentPage' => $page,
                 'totalPages' => $totalPages,
                 'isLoggedIn' => $this->auth->isLoggedIn(),
-                'username' => $this->auth->getUsername()
+                'username' => $this->auth->getUsername(),
+                'guest' => $guest,
+                'guestToken' => $_GET['guest_token'] ?? ''
             ]);
 
         echo $this->template->render('blurts/feed');
