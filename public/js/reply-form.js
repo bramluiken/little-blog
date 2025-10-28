@@ -1,7 +1,8 @@
 /**
  * ReplyForm Module
- * Self-contained reply form system with seamless guest authentication
+ * Self-contained form system with seamless guest authentication
  * Supports multiple forms with shared global authentication
+ * Can be used for replies, private messages, and other guest submissions
  */
 
 const ReplyForm = (function() {
@@ -16,6 +17,18 @@ const ReplyForm = (function() {
 
     // Form instance states (per-form state)
     const formStates = new Map();
+
+    // Default configuration
+    const defaultConfig = {
+        type: 'reply',                      // 'reply' or 'message'
+        endpoint: '/api/replies/seamless',  // API endpoint
+        submitButtonText: 'Post Reply',     // Button text
+        submittingText: 'Posting...',       // Text while submitting
+        successMessage: 'Reply posted successfully!',
+        placeholderText: 'Write your reply...',
+        includeSubject: false,              // Whether to include subject field
+        reloadOnSuccess: true               // Whether to reload page on success
+    };
 
     // Private methods
     const getStoredToken = () => {
@@ -77,48 +90,56 @@ const ReplyForm = (function() {
         }
     };
 
-    const submitReply = async (blurtId, content, email, name, token) => {
+    const submitForm = async (config, payload, token) => {
         try {
-            const response = await fetch('/api/replies/seamless', {
+            const response = await fetch(config.endpoint, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     ...(token && { 'Authorization': `Bearer ${token}` })
                 },
-                body: JSON.stringify({
-                    blurt_id: blurtId,
-                    email: email,
-                    name: name || '',
-                    content: content
-                })
+                body: JSON.stringify(payload)
             });
 
             const data = await response.json();
             return data;
         } catch (error) {
-            console.error('Error submitting reply:', error);
+            console.error('Error submitting form:', error);
             return { success: false, message: 'Network error. Please try again.' };
         }
     };
 
-    const renderContentForm = (formElement, blurtId, isAuthenticated) => {
+    const renderContentForm = (formElement, formId, isAuthenticated, config) => {
+        const subjectField = config.includeSubject ? `
+            <div class="form-group">
+                <input
+                    type="text"
+                    id="subject-${formId}"
+                    name="subject"
+                    class="form-input"
+                    placeholder="Subject (optional)"
+                >
+            </div>
+        ` : '';
+
         // For authenticated users: show compact form with just textarea
         if (isAuthenticated && globalAuth.guestEmail && globalAuth.guestName) {
             formElement.innerHTML = `
                 <div class="guest-info">
-                    <strong>Replying as:</strong> ${escapeHtml(globalAuth.guestName)}
+                    <strong>${config.type === 'message' ? 'Sending as' : 'Replying as'}:</strong> ${escapeHtml(globalAuth.guestName)}
                 </div>
+                ${subjectField}
                 <div class="form-group">
                     <textarea
                         name="content"
-                        id="reply-content-${blurtId}"
+                        id="content-${formId}"
                         class="form-textarea auto-expand"
-                        placeholder="Write your reply..."
+                        placeholder="${escapeHtml(config.placeholderText)}"
                         rows="3"
                         required
                     ></textarea>
                 </div>
-                <button type="submit" class="btn btn-primary btn-small">Post Reply</button>
+                <button type="submit" class="btn btn-primary btn-small">${escapeHtml(config.submitButtonText)}</button>
             `;
         } else {
             // For non-authenticated users: show compact form with all fields
@@ -126,7 +147,7 @@ const ReplyForm = (function() {
                 <div class="form-group">
                     <input
                         type="text"
-                        id="guest-name-${blurtId}"
+                        id="guest-name-${formId}"
                         name="name"
                         class="form-input"
                         placeholder="Your name"
@@ -136,29 +157,30 @@ const ReplyForm = (function() {
                 <div class="form-group">
                     <input
                         type="email"
-                        id="guest-email-${blurtId}"
+                        id="guest-email-${formId}"
                         name="email"
                         class="form-input"
                         placeholder="Your email"
                         required
                     >
                 </div>
+                ${subjectField}
                 <div class="form-group">
                     <textarea
                         name="content"
-                        id="reply-content-${blurtId}"
+                        id="content-${formId}"
                         class="form-textarea auto-expand"
-                        placeholder="Write your reply..."
+                        placeholder="${escapeHtml(config.placeholderText)}"
                         rows="3"
                         required
                     ></textarea>
                 </div>
-                <button type="submit" class="btn btn-primary btn-small">Post Reply</button>
+                <button type="submit" class="btn btn-primary btn-small">${escapeHtml(config.submitButtonText)}</button>
             `;
         }
 
         // Setup auto-expand for textarea
-        const textarea = formElement.querySelector(`#reply-content-${blurtId}`);
+        const textarea = formElement.querySelector(`#content-${formId}`);
         if (textarea) {
             textarea.addEventListener('input', function() {
                 this.style.height = 'auto';
@@ -167,60 +189,83 @@ const ReplyForm = (function() {
         }
     };
 
-    const renderSubmitting = (formElement) => {
+    const renderSubmitting = (formElement, config) => {
         const submitBtn = formElement.querySelector('button[type="submit"]');
         if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Posting...';
+            submitBtn.textContent = config.submittingText;
         }
     };
 
-    const handleSubmit = async (formElement, blurtId) => {
-        const contentField = formElement.querySelector(`#reply-content-${blurtId}`);
+    const handleSubmit = async (formElement, formId, config) => {
+        const state = formStates.get(formElement);
+        const contentField = formElement.querySelector(`#content-${formId}`);
+        const subjectField = config.includeSubject ? formElement.querySelector(`#subject-${formId}`) : null;
+
         const content = contentField ? contentField.value.trim() : '';
+        const subject = subjectField ? subjectField.value.trim() : '';
 
         if (!content) {
-            showMessage(formElement, 'Please write a reply.', 'error');
+            showMessage(formElement, config.type === 'message' ? 'Please write a message.' : 'Please write a reply.', 'error');
             return;
         }
 
         // Check if already authenticated globally
         if (globalAuth.guestEmail && globalAuth.guestName) {
             // Authenticated user - submit directly
-            renderSubmitting(formElement);
+            renderSubmitting(formElement, config);
 
-            const result = await submitReply(blurtId, content, globalAuth.guestEmail, globalAuth.guestName, globalAuth.guestToken);
+            // Build payload based on type
+            const payload = {
+                email: globalAuth.guestEmail,
+                name: globalAuth.guestName,
+                content: content
+            };
+
+            if (config.type === 'reply' && state.blurtId) {
+                payload.blurt_id = state.blurtId;
+            }
+
+            if (config.includeSubject && subject) {
+                payload.subject = subject;
+            }
+
+            const result = await submitForm(config, payload, globalAuth.guestToken);
 
             if (result.success) {
-                showMessage(formElement, 'Reply posted successfully!', 'success');
+                showMessage(formElement, config.successMessage, 'success');
 
-                // Update reply count
-                const toggleBtn = document.querySelector(`.toggle-replies-btn[data-blurt-id="${blurtId}"]`);
-                if (toggleBtn) {
-                    const countSpan = toggleBtn.querySelector('.reply-count');
-                    if (countSpan) {
-                        const currentCount = parseInt(countSpan.textContent) || 0;
-                        countSpan.textContent = currentCount + 1;
-                        const textSpan = toggleBtn.querySelector('.reply-text');
-                        if (textSpan) {
-                            textSpan.textContent = (currentCount + 1) === 1 ? 'Reply' : 'Replies';
+                // Update reply count (only for replies)
+                if (config.type === 'reply' && state.blurtId) {
+                    const toggleBtn = document.querySelector(`.toggle-replies-btn[data-blurt-id="${state.blurtId}"]`);
+                    if (toggleBtn) {
+                        const countSpan = toggleBtn.querySelector('.reply-count');
+                        if (countSpan) {
+                            const currentCount = parseInt(countSpan.textContent) || 0;
+                            countSpan.textContent = currentCount + 1;
+                            const textSpan = toggleBtn.querySelector('.reply-text');
+                            if (textSpan) {
+                                textSpan.textContent = (currentCount + 1) === 1 ? 'Reply' : 'Replies';
+                            }
                         }
                     }
                 }
 
-                setTimeout(() => window.location.reload(), 1500);
+                if (config.reloadOnSuccess) {
+                    setTimeout(() => window.location.reload(), 1500);
+                }
             } else {
-                showMessage(formElement, result.message || 'Failed to post reply.', 'error');
+                showMessage(formElement, result.message || 'Failed to submit.', 'error');
                 const submitBtn = formElement.querySelector('button[type="submit"]');
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.textContent = 'Post Reply';
+                    submitBtn.textContent = config.submitButtonText;
                 }
             }
         } else {
             // Non-authenticated user - get all info from form
-            const nameField = formElement.querySelector(`#guest-name-${blurtId}`);
-            const emailField = formElement.querySelector(`#guest-email-${blurtId}`);
+            const nameField = formElement.querySelector(`#guest-name-${formId}`);
+            const emailField = formElement.querySelector(`#guest-email-${formId}`);
 
             const name = nameField ? nameField.value.trim() : '';
             const email = emailField ? emailField.value.trim() : '';
@@ -235,9 +280,24 @@ const ReplyForm = (function() {
                 return;
             }
 
-            renderSubmitting(formElement);
+            renderSubmitting(formElement, config);
 
-            const result = await submitReply(blurtId, content, email, name, null);
+            // Build payload based on type
+            const payload = {
+                email: email,
+                name: name,
+                content: content
+            };
+
+            if (config.type === 'reply' && state.blurtId) {
+                payload.blurt_id = state.blurtId;
+            }
+
+            if (config.includeSubject && subject) {
+                payload.subject = subject;
+            }
+
+            const result = await submitForm(config, payload, null);
 
             if (result.success) {
                 // If token returned, store it globally and authenticate all forms
@@ -249,25 +309,35 @@ const ReplyForm = (function() {
                     // Update all forms to authenticated state
                     updateAllFormsToAuthenticated();
 
-                    showMessage(formElement, 'Reply posted successfully!', 'success');
-                    setTimeout(() => window.location.reload(), 1500);
+                    showMessage(formElement, config.successMessage, 'success');
+
+                    if (config.reloadOnSuccess) {
+                        setTimeout(() => window.location.reload(), 1500);
+                    }
                 } else {
-                    // Show verification notice
-                    formElement.innerHTML = `
-                        <div class="verification-notice">
-                            <h4 style="margin-top: 0; color: #065f46;">Check Your Email!</h4>
-                            <p style="margin: 10px 0; font-size: 14px;">We've sent a verification link to <strong>${escapeHtml(email)}</strong>.</p>
-                            <p style="margin: 10px 0; font-size: 14px;">Click the link to verify and see your reply.</p>
-                            <small style="color: #666;">Didn't receive it? Check your spam folder.</small>
-                        </div>
-                    `;
+                    // Show verification notice (for replies) or success message (for messages)
+                    if (config.type === 'reply') {
+                        formElement.innerHTML = `
+                            <div class="verification-notice">
+                                <h4 style="margin-top: 0; color: #065f46;">Check Your Email!</h4>
+                                <p style="margin: 10px 0; font-size: 14px;">We've sent a verification link to <strong>${escapeHtml(email)}</strong>.</p>
+                                <p style="margin: 10px 0; font-size: 14px;">Click the link to verify and see your reply.</p>
+                                <small style="color: #666;">Didn't receive it? Check your spam folder.</small>
+                            </div>
+                        `;
+                    } else {
+                        // For messages, just show success
+                        showMessage(formElement, config.successMessage, 'success');
+                        contentField.value = '';
+                        if (subjectField) subjectField.value = '';
+                    }
                 }
             } else {
-                showMessage(formElement, result.message || 'Failed to post reply.', 'error');
+                showMessage(formElement, result.message || 'Failed to submit.', 'error');
                 const submitBtn = formElement.querySelector('button[type="submit"]');
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.textContent = 'Post Reply';
+                    submitBtn.textContent = config.submitButtonText;
                 }
             }
         }
@@ -277,11 +347,11 @@ const ReplyForm = (function() {
         // Re-render all initialized forms with authenticated state
         formStates.forEach((state, formElement) => {
             if (state.initialized) {
-                renderContentForm(formElement, state.blurtId, true);
+                renderContentForm(formElement, state.formId, true, state.config);
                 // Re-attach submit handler
                 const newHandler = (e) => {
                     e.preventDefault();
-                    handleSubmit(formElement, state.blurtId);
+                    handleSubmit(formElement, state.formId, state.config);
                 };
                 formElement.removeEventListener('submit', state.submitHandler);
                 formElement.addEventListener('submit', newHandler);
@@ -292,11 +362,24 @@ const ReplyForm = (function() {
 
     // Public API
     return {
-        init(formElement, blurtId, initialGuestData = null) {
+        /**
+         * Initialize a form with ReplyForm functionality
+         * @param {HTMLElement} formElement - The form element to initialize
+         * @param {string|null} formId - Unique identifier for this form (can be blurtId for replies, or unique ID for messages)
+         * @param {Object|null} initialGuestData - Guest data if already authenticated {email, name, token}
+         * @param {Object} customConfig - Custom configuration to override defaults
+         */
+        init(formElement, formId = null, initialGuestData = null, customConfig = {}) {
             // Check if already initialized
             if (formStates.has(formElement)) {
                 return;
             }
+
+            // Generate formId if not provided
+            const generatedFormId = formId || `form-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+            // Merge custom config with defaults
+            const config = { ...defaultConfig, ...customConfig };
 
             // Initialize global auth if not set
             if (!globalAuth.guestToken) {
@@ -321,7 +404,7 @@ const ReplyForm = (function() {
             // Create submit handler
             const submitHandler = (e) => {
                 e.preventDefault();
-                handleSubmit(formElement, blurtId);
+                handleSubmit(formElement, generatedFormId, config);
             };
 
             // Setup form
@@ -329,17 +412,23 @@ const ReplyForm = (function() {
 
             // Store state
             formStates.set(formElement, {
-                blurtId: blurtId,
+                formId: generatedFormId,
+                blurtId: formId, // Keep blurtId for backward compatibility with replies
+                config: config,
                 initialized: true,
                 submitHandler: submitHandler
             });
 
             // Initialize UI
             const isAuthenticated = !!(globalAuth.guestEmail && globalAuth.guestName);
-            renderContentForm(formElement, blurtId, isAuthenticated);
+            renderContentForm(formElement, generatedFormId, isAuthenticated, config);
 
-            console.log('ReplyForm initialized for blurt:', blurtId,
-                       isAuthenticated ? `(authenticated as ${globalAuth.guestName})` : '(not authenticated)');
+            console.log('ReplyForm initialized:', {
+                formId: generatedFormId,
+                type: config.type,
+                authenticated: isAuthenticated,
+                user: isAuthenticated ? globalAuth.guestName : 'none'
+            });
         },
 
         destroy(formElement) {
